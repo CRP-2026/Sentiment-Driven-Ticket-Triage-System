@@ -1,0 +1,54 @@
+services:
+  backend:
+    build:
+      context: ./ticket-triage-be
+      args:
+        INSTALL_ML: ${INSTALL_ML:-true}
+    command: ["uvicorn", "ticket_triage.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      DB_URL: ${DB_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:-}
+      MODEL_NAME: ${MODEL_NAME:-deberta}
+      MODEL_PATH: ${MODEL_PATH:-/app/models}
+      MODEL_ID: ${MODEL_ID:-}
+      MODEL_TASK: ${MODEL_TASK:-absa}
+      ENABLE_ABTE: ${ENABLE_ABTE:-false}
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:8080"]}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set a strong JWT_SECRET_KEY before starting production}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-720}
+      TRIAGE_GATEWAY_MODE: ${TRIAGE_GATEWAY_MODE:-local}
+      TRIAGE_API_URL: ${TRIAGE_API_URL:-}
+      TRIAGE_API_TOKEN: ${TRIAGE_API_TOKEN:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-ticket-triage/products}
+      AUTO_SEED_DEMO: ${AUTO_SEED_DEMO:-true}
+    volumes:
+      - ./ticket-triage-be/models:/app/models:ro
+      - prod_db_data:/data
+    ports: ["8000:8000"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 15s
+      retries: 10
+      start_period: 45s
+
+  frontend:
+    build:
+      context: ./ticket-triage-fe
+      target: demo
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    ports: ["8080:80"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  prod_db_data:

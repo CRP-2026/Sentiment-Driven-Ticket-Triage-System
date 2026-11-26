@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: triagetech-backend
+    runtime: python
+    plan: free
+    rootDir: ticket-triage-be
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && pip install -e . --no-deps
+    startCommand: uvicorn ticket_triage.api.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: MODEL_NAME
+        value: remote
+      - key: MODEL_TASK
+        value: absa
+      - key: ENABLE_ABTE
+        value: "true"
+      - key: AUTO_SEED_DEMO
+        value: "true"
+      - key: INFER_TIMEOUT_SECONDS
+        value: "30.0"
+      - key: INFER_FALLBACK_TO_MOCK
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: INFER_API_URL
+        sync: false
+      - key: INFER_API_KEY
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false

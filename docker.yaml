@@ -5,18 +5,31 @@ services:
       args:
         INSTALL_ML: ${INSTALL_ML:-false}
     environment:
-      DB_URL: sqlite:////data/tickets.db
+      DB_URL: ${DB_URL:-}
+      DATABASE_URL: ${DATABASE_URL:-}
+      DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:-}
       MODEL_NAME: ${MODEL_NAME:-mock}          # mock | baseline | deberta
       MODEL_PATH: ${MODEL_PATH:-/app/models}
       MODEL_ID: ${MODEL_ID:-}
       MODEL_TASK: ${MODEL_TASK:-absa}          # absa | document
       ENABLE_ABTE: ${ENABLE_ABTE:-false}
-      CORS_ORIGINS: '["http://localhost:5173","http://localhost:8080"]'
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173","http://localhost:8080"]}
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-insecure-jwt-secret-change-in-production}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-720}
+      TRIAGE_GATEWAY_MODE: ${TRIAGE_GATEWAY_MODE:-local}
+      TRIAGE_API_URL: ${TRIAGE_API_URL:-}
+      TRIAGE_API_TOKEN: ${TRIAGE_API_TOKEN:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-ticket-triage/products}
+      AUTO_SEED_DEMO: ${AUTO_SEED_DEMO:-true}
       WATCHFILES_FORCE_POLLING: ${WATCH_POLL:-false}   # đặt true trên Windows nếu reload không chạy
     volumes:
       - ./ticket-triage-be/src:/app/src
       - ./ticket-triage-be/configs:/app/configs
+      - ./ticket-triage-be/seeds:/app/seeds:ro
       - ./ticket-triage-be/scripts:/app/scripts
       - ./ticket-triage-be/tests:/app/tests
       - ./ticket-triage-be/models:/app/models:ro
@@ -36,6 +49,8 @@ services:
       target: dev
     environment:
       VITE_PROXY_TARGET: http://backend:8000
+      VITE_USE_MOCK: ${VITE_USE_MOCK:-false}
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
       CHOKIDAR_USEPOLLING: ${WATCH_POLL:-false}
     volumes:
       - ./ticket-triage-fe:/app
