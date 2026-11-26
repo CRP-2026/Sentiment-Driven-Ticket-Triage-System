@@ -1,15 +1,18 @@
 import React from "react";
-import { NavLink } from "react-router-dom";
-import { Inbox, FlaskConical, BarChart3, ShieldCheck } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Inbox, FlaskConical, BarChart3, Store, LogOut, UserRound } from "lucide-react";
 import { useHealth } from "../../api/hooks";
+import { useOptionalAuth } from "../../lib/auth";
 
 export const Navigation: React.FC = () => {
   const { data: health, isError: isHealthError } = useHealth();
+  const auth = useOptionalAuth();
+  const navigate = useNavigate();
 
   const navItems = [
-    { to: "/", label: "Hộp thư ưu tiên", icon: <Inbox className="w-[18px] h-[18px]" /> },
-    { to: "/tester", label: "Kiểm thử trực tiếp", icon: <FlaskConical className="w-[18px] h-[18px]" /> },
-    { to: "/analytics", label: "Phân tích thống kê", icon: <BarChart3 className="w-[18px] h-[18px]" /> },
+    { to: "/admin/inbox", label: "Hộp thư ưu tiên", icon: <Inbox className="w-[18px] h-[18px]" /> },
+    { to: "/admin/tester", label: "Kiểm thử trực tiếp", icon: <FlaskConical className="w-[18px] h-[18px]" /> },
+    { to: "/admin/analytics", label: "Phân tích thống kê", icon: <BarChart3 className="w-[18px] h-[18px]" /> },
   ];
 
   let dotClass = "";
@@ -35,10 +38,9 @@ export const Navigation: React.FC = () => {
   return (
     <aside className="app-sidebar">
       <div className="app-brand">
-        <div className="app-brand-mark"><ShieldCheck className="w-5 h-5" /></div>
         <div className="min-w-0">
-          <div className="text-[15px] font-bold tracking-tight text-slate-900">Phân loại ticket</div>
-          <div className="text-[10px] font-medium text-slate-500">DogTwoFaces v3.1</div>
+          <div className="text-[15px] font-bold tracking-tight text-slate-900">TriageTech</div>
+          <div className="text-[10px] font-semibold tracking-wide text-slate-500">QUẢN TRỊ</div>
         </div>
       </div>
       <nav className="app-nav-groups">
@@ -53,7 +55,7 @@ export const Navigation: React.FC = () => {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  end={item.to === "/"}
+                  end={item.to === "/admin/inbox"}
                   className={({ isActive }) => `app-nav-link ${isActive ? "is-active" : ""}`}
                 >
                   {item.icon}
@@ -64,6 +66,22 @@ export const Navigation: React.FC = () => {
           </section>
         ))}
       </nav>
+      <Link className="app-return-store" to="/">
+        <Store aria-hidden="true" />
+        <span>Quay lại cửa hàng</span>
+      </Link>
+      {auth?.user && (
+        <div className="app-user-chip">
+          <span className="app-user-avatar" aria-hidden="true"><UserRound /></span>
+          <span className="app-user-label">
+            <strong>{auth.user.full_name}</strong>
+            <span className="app-role-pill">Quản trị viên</span>
+          </span>
+          <button className="app-user-logout" type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={() => { auth.logout(); navigate("/login"); }}>
+            <LogOut aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <div className="app-sidebar-foot" title={statusTitle}>
         <span className={`app-live-dot ${dotClass}`} />
         <span>{statusText}</span>
