@@ -113,7 +113,7 @@ Quá trình thực thi trải qua các đợt tích hợp, phát hiện lỗi ca
 | **Giai đoạn 0: Initiation & Planning (Weeks 1–4)** | 28 SP | **28 SP** *(100%)* | `1.1.1` (Charter v3.0), `1.1.2` (WBS v3.0), `1.1.3` (Kanban Board), `1.2.1` (Repo & CI), `1.6.1` (SQLite ORM Schema) | `e971fd4`, `e415dc9`, `5d59373`, PR `#11` (`effb2b2`) |
 | **Sprint 1: Core Foundation & Mock Pipeline (Weeks 5–7)** | 52 SP | **44 SP** *(84.6%)*<br>*(8 SP chuyển sang đầu Sprint 2 để sửa 8 lỗi ca biên)* | **Hoàn tất (`Done`):** `1.2.2`, `1.2.5`, `1.3.1` (`normalizer`), `1.3.2` (`lang_validator`), `1.3.3` (`keyword_prefilter`), `1.3.4` (`preprocessing_pipeline`), `1.4.1` (`baseline.py`), `1.5.2` (`intensity`), `1.6.2` (`repository.py`), `1.6.4` (`state_manager`).<br>**Giữ lại ở `In Review` cuối W6:** `1.5.3` (`priority_engine`), `1.6.3` (`heapq`) do phát hiện lỗi `#2` và `#7`. | `7e682ac`, PR `#15` (`64e8fe1`), PR `#23` (`55e618a`), `378cbc5` |
 | **Sprint 2: Regression Fix, YAML Unification & React SPA (Weeks 8–12)** | 56 SP *(+8 SP carryover = 64 SP)* | **58 SP** *(90.6%)* | **Hoàn tất (`Done`):** Đóng 8 lỗi hồi quy (`1.5.3`, `1.6.3`), `1.4.2` (`taxonomy.py` + `aspects.yaml`), `1.4.5` (`predict`), `1.5.1` (`priority_rules.yaml`), `1.7.1` (`InboxPage`), `1.7.2` (`AnalyticsPage`), `1.7.3` (`TesterPage`), `1.7.4` (`StatusSelect` & `TicketTable`), `1.8.1` (`FastAPI routers & pipeline`), `1.8.2` (`test_end_to_end_pipeline.py`), `1.8.3` (`test_regression_issues.py`), `1.8.4` (`seed_demo_data.py`). | PR `#27` (`8ae045e`), PR `#28` (`fecb309`), PR `#30` (`e437b3a`), `9989760`, `5f995c4` |
-| **Giai đoạn Closure & Verification (Weeks 13–14)** | 16 SP *(+6 SP nợ kỹ thuật đợt 2)* | **22 SP** *(100%)* | **Hoàn tất (`Done`):** `1.1.4` (Dynamic Risk Register & Change Log), `1.8.5` (Docker Compose Demo & `verify_system.py`), `1.1.5` (Final Report & Week 14 Evidence Package). | `verify_system.py`, `docker-compose.demo.yml`, Hồ sơ Báo cáo 3, 4, 5 |
+| **Giai đoạn Closure & Verification (Weeks 13–14)** | 16 SP *(+6 SP nợ kỹ thuật đợt 2)* | **22 SP** *(100%)* | **Hoàn tất (`Done`):** `1.1.4` (Dynamic Risk Register & Change Log), `1.8.5` (Docker Compose Prod, Cloud Configs & `verify_system.py`), `1.1.5` (Final Report & Week 14 Evidence Package). | `verify_system.py`, `docker-compose.prod.yml`, `render.yaml`, `vercel.json`, Hồ sơ Báo cáo 3, 4, 5 |
 | **TỔNG CỘNG TOÀN DỰ ÁN** | **152 SP** | **152 SP (100%)** | **38 / 38 gói công việc WBS hoàn tất nghiệm thu** | **Toàn bộ lịch sử nhánh `main` & `dev`** |
 
 ---
@@ -156,8 +156,8 @@ Vào cuối tuần 13 (Milestone M8/M9 — Code Freeze), nhóm đã thực hiệ
 | **1. Tích hợp End-to-End 2 bài toán & giao diện Dashboard** | Chạy thông suốt từ `raw_text` $\rightarrow$ Preprocessing $\rightarrow$ ABSA $\rightarrow$ Priority $\rightarrow$ SQLite & `heapq` $\rightarrow$ React Dashboard | **Hoạt động thông suốt 100%** trên cả 8 REST endpoints và 3 màn hình giao diện (`InboxPage`, `TesterPage`, `AnalyticsPage`). | `tests/test_end_to_end_pipeline.py`, `tests/test_api_tickets.py`, `scripts/verify_system.py` | **PASSED** |
 | **2. Tính minh bạch & giải trình của Priority Engine** | 100% ticket được tính điểm bằng công thức toán học Rule-based kèm mảng `reasons` giải trình chi tiết | **100% ticket** trả về đối tượng `priority_breakdown` gồm `base`, `urgency_bonus`, `intensity_bonus`, `aspect_bonus` và danh sách lý do tiếng Việt rõ ràng; hiển thị trực tiếp trên modal `PriorityBreakdown.tsx`. | `core/priority/priority_engine.py`, `tests/test_priority_engine.py` | **PASSED** |
 | **3. Kiểm soát ca biên, chống DoS & ranh giới English-only** | Không crash trước dữ liệu xấu; chặn ngoại ngữ an toàn với `needs_manual_review = True` | Vượt qua toàn bộ bộ bài test hồi quy cho các lỗi ca biên; chặn chính xác chuỗi rỗng, HTML rỗng và payload $> 5000$ ký tự bằng HTTP 422. | `tests/test_regression_issues.py`, `tests/test_preprocessing.py` | **PASSED** |
-| **4. Kỷ luật kỹ thuật, Linter & CI/CD** | 100% commit theo Conventional Commits; CI kiểm tra tự động Backend & Frontend | `ruff check .` (0 lỗi), `pytest` (100% passed), `pnpm run check` (`tsc --noEmit && eslint src` — 0 lỗi), `vitest` (3/3 passed). | `.github/workflows/ci.yml`, `.github/workflows/ai-review.yml` | **PASSED** |
-| **5. Đóng gói & dữ liệu Demo sẵn sàng bảo vệ** | Khởi chạy bằng 1 lệnh (`make up` / `make seed`), có sẵn dữ liệu mẫu đa kịch bản | Kịch bản `scripts/seed_demo_data.py` nạp 15 ticket mẫu bao phủ đủ P0–P3 và ngoại ngữ; Live Tester tích hợp sẵn 5 nút kịch bản mẫu chạy tức thì. | `docker.yaml`, `docker-compose.demo.yml`, `Makefile` | **ACCEPTED** |
+| **4. Kỷ luật kỹ thuật, Linter & CI/CD** | 100% commit theo Conventional Commits; CI kiểm tra tự động Backend & Frontend | `ruff check .` (0 lỗi), `pytest` (`88/88` passed), `pnpm run check` (`tsc --noEmit && eslint src` — 0 lỗi), `vitest` (`32/32` passed trên 7 files). | `.github/workflows/ci.yml`, `.github/workflows/ai-review.yml` | **PASSED** |
+| **5. Đóng gói, Dữ liệu Demo & Triển khai Cloud (\$0/tháng)** | Khởi chạy dễ dàng (`make up` / `seed_demo_data.py`), hỗ trợ triển khai Cloud với dữ liệu M-ABSA | `SeedService` (`seeds/mabsa_store_seed.json`) nạp idempotent **3 danh mục, 8 sản phẩm, 82 đánh giá M-ABSA, 5 tài khoản demo** trên cả SQLite và Neon PostgreSQL; hoàn thiện `render.yaml`, `vercel.json`, `docker-compose.prod.yml`. | `docker.yaml`, `docker-compose.prod.yml`, `render.yaml`, `ticket-triage-fe/vercel.json`, `Makefile` | **ACCEPTED** |
 
 > **Xác nhận nghiệm thu nội bộ & đủ điều kiện bảo vệ (Week 13 Sign-off):**
 > - **Đại diện Quản lý Dự án (PM):** *Võ Tấn Đức* — Xác nhận hoàn tất 100% gói công việc WBS và hồ sơ quản trị.
@@ -190,16 +190,25 @@ Nhìn lại toàn bộ hành trình 14 tuần phát triển dự án `TICKET-TRI
 
 ---
 
+### 8. Mở rộng hoàn thiện sản phẩm & Triển khai Cloud (\$0/tháng — `CR-04` & `CR-05`)
+
+Sau khi hoàn thành nền tảng cốt lõi, hệ thống tiếp tục được nâng cấp toàn diện để phục vụ demo sản phẩm thực tế:
+- **Kiến trúc Clean Architecture (SOLID-DIP) & Storefront Portal (`CR-04`):** Tái cấu trúc Backend thành `domain/`, `application/`, `adapters/`, `db/` (7 bảng SQLAlchemy 2.x), bổ sung Cửa hàng TriageTech (`/`, `/products/:slug`) hiển thị mức độ hài lòng `satisfaction_rate` & xếp hạng **Top `#1 · #2 · #3` khía cạnh Bayesian** 100% từ AI ABSA, cùng phân quyền **JWT RBAC** (`customer` / `admin`) bảo vệ `/admin/*`.
+- **Hạ tầng triển khai Hybrid \$0/tháng (`CR-05`):** Tích hợp **Neon PostgreSQL** (`neon.ts`, `psycopg2-binary`, pooled/unpooled DDL), triển khai Frontend lên **Vercel** (`vercel.json`), Backend nhẹ lên **Render Free** (`render.yaml`, `MODEL_NAME=remote` ~81 MB RAM) và **Local DeBERTa Worker** (`api/model_worker.py`, `/api/v1/infer`) qua Cloudflare Tunnel — được kiểm chứng trực tiếp bằng bộ test `88 pytest`, `32 vitest`, `npm run build`, `verify_system.py` và live E2E 2 tiến trình nối Neon PostgreSQL.
+
+---
+
 ## III. BẢNG ĐỐI CHIẾU LIÊN KẾT HỒ SƠ ĐỒ ÁN (MASTER ARTIFACT INDEX)
 
-| STT | Tên hồ sơ / hiện vật kiểm toán (Artifact) | Đường dẫn tệp / liên kết thực tế | Cột mốc tuần |
+| STT | Tên hồ sơ / hiện vật kiểm toán (Artifact) | Đường dẫn tệp / liên kết thực tế | Cột mốc / Ghi chú |
 | :-: | :--- | :--- | :---: |
-| 1 | **Project Charter v3.0** | [Project-Charter-Ticket-Triage-System.md](./Project-Charter-Ticket-Triage-System.md) | Week 2 (M1) |
-| 2 | **Work Breakdown Structure (WBS v3.0)** | [WBS-Ticket-Triage-System.md](./WBS-Ticket-Triage-System.md) | Week 3 (M1) |
-| 3 | **System Architecture Report v3.0** | [System-Ticket-Report.md](./System-Ticket-Report.md) | Week 4 (M2) |
-| 4 | **Dynamic Risk Register (Week 6 & Week 11 Updates)** | [Risk-Register-Ticket-Triage-System.md](./Risk-Register-Ticket-Triage-System.md) | Weeks 6 & 11 (M4, M6) |
+| 1 | **Project Charter v4.0** | [Project-Charter-Ticket-Triage-System.md](./Project-Charter-Ticket-Triage-System.md) | Week 2 (M1) · Cập nhật v4.0 |
+| 2 | **Work Breakdown Structure (WBS v4.0)** | [WBS-Ticket-Triage-System.md](./WBS-Ticket-Triage-System.md) | Week 3 (M1) · Cập nhật v4.0 |
+| 3 | **System Architecture Report v4.0** | [System-Ticket-Report.md](./System-Ticket-Report.md) | Week 4 (M2) · Cập nhật v4.0 |
+| 4 | **Dynamic Risk Register (`RR-01` $\rightarrow$ `RR-12`)** | [Risk-Register-Ticket-Triage-System.md](./Risk-Register-Ticket-Triage-System.md) | Weeks 6, 11 & Deploy |
 | 5 | **Issues Tracker & System Synchronization (`Issue-second.md`)** | [Issue-second.md](./Issue-second.md) | Weeks 6–11 |
-| 6 | **Kế hoạch thực thi Backend & Frontend** | [Backend-Plan.md](./Backend-Plan.md) · [Frontend-Plan.md](./Frontend-Plan.md) | Weeks 7–12 (M7) |
-| 7 | **Bộ kiểm thử hồi quy & toàn trình (Pytest Suite)** | [ticket-triage-be/tests/](../ticket-triage-be/tests/) | Weeks 6–13 (M8) |
+| 6 | **Kế hoạch thực thi Backend & Frontend** | [Backend-Plan.md](./Backend-Plan.md) · [Frontend-Plan.md](./Frontend-Plan.md) | Weeks 7–12 (M7) · v4.0 |
+| 7 | **Bộ kiểm thử tự động & E2E (88 Pytest + 32 Vitest)** | [ticket-triage-be/tests/](../ticket-triage-be/tests/) · [verify_system.py](../ticket-triage-be/scripts/verify_system.py) | Weeks 6–13 (M8) |
 | 8 | **Hợp đồng giao tiếp OpenAPI 3.1** | [contracts/openapi.json](../contracts/openapi.json) | Weeks 4–12 |
 | 9 | **Luồng CI & AI Code Review tự động (GitHub Actions)** | [ci.yml](../.github/workflows/ci.yml) · [ai-review.yml](../.github/workflows/ai-review.yml) | Weeks 2–14 |
+| 10 | **Hướng dẫn Khởi chạy & Triển khai \$0/tháng** | [start.md](./start.md) · [DEPLOY.md](./DEPLOY.md) · [render.yaml](../render.yaml) | Hybrid Cloud & Docker |

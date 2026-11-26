@@ -2,7 +2,7 @@
 ## Dự án: Hệ thống phân loại & định tuyến phản hồi khách hàng theo cảm xúc (*Sentiment-Driven Ticket Triage System*)
 ### Mã dự án: `TICKET-TRIAGE-01` | Học phần: Quản trị dự án phần mềm
 ### Nhóm thực hiện: *DogTowFaces* | Giảng viên hướng dẫn: *Nguyễn Thanh Tuấn*
-### Phiên bản: Version 3.0 | Ngày lập: 19/10/2026 (Cập nhật: English-only, ABSA Zero-shot NLI, Tách 2 bài toán)
+### Phiên bản: Version 4.0 | Cập nhật: 30/11/2026 (Clean Architecture SOLID-DIP, Storefront + JWT RBAC, Neon PostgreSQL & Hybrid Deploy \$0/tháng)
 
 ---
 
@@ -17,7 +17,7 @@ Tài liệu được xây dựng chặt chẽ theo hướng dẫn thực hành c
 2. **Quy tắc 100% (The 100% Rule):** WBS bao trùm 100% toàn bộ công việc cần thực hiện trong phạm vi dự án đã được phê duyệt trong Project Charter Version 3.0.
 3. **Phân tách 2 bài toán kỹ thuật độc lập (Two Subsystem Architecture):**
    - **Bài toán 1 — Hệ thống phân tích khía cạnh (ABSA Subsystem):** Ứng dụng mô hình học sâu dạng Zero-shot Classification & Natural Language Inference (NLI) để phát hiện khía cạnh và cảm xúc đa chiều trên dữ liệu ticket CSKH tiếng Anh.
-   - **Bài toán 2 — Hệ thống hàng đợi & Chấm điểm ưu tiên (Priority Triage & Queue Subsystem):** Áp dụng công thức tính điểm ưu tiên Rule-based toán học minh bạch (*worst-aspect-wins*), kết hợp hàng đợi `heapq`, cơ sở dữ liệu SQLite, backend FastAPI và giao diện Streamlit Dashboard.
+   - **Bài toán 2 — Hệ thống hàng đợi & Chấm điểm ưu tiên (Priority Triage & Queue Subsystem):** Áp dụng công thức tính điểm ưu tiên Rule-based toán học minh bạch (*worst-aspect-wins*, thang `0–100`), kết hợp hàng đợi `heapq`, Clean Architecture (`domain`/`application`/`adapters`), cơ sở dữ liệu **SQLite / Neon PostgreSQL**, backend **FastAPI** (kèm Auth JWT RBAC & Storefront Catalog/Reviews) và giao diện **React 18 + Vite Dashboard**.
 4. **Phạm vi ngôn ngữ duy nhất (English-only Boundary):** Toàn bộ hệ thống tập trung xử lý tiếng Anh. Loại bỏ các module dịch máy và các bộ dữ liệu tiếng Việt để đảm bảo độ chính xác ngữ nghĩa và tối ưu hóa hiệu năng vận hành.
 
 ---
@@ -92,7 +92,7 @@ Tài liệu được xây dựng chặt chẽ theo hướng dẫn thực hành c
 | **1.1.3** | Bảng theo dõi tiến độ Agile & Kanban | Quản lý DA | GitHub Projects Board, Issues template, Milestones | Võ Tấn Đức | M1 (T2) |
 | **1.1.4** | Sổ theo dõi rủi ro & Thay đổi phạm vi | Quản lý DA | Risk Register, Scope Change Control Log | Võ Tấn Đức | M4, M8 |
 | **1.1.5** | Hồ sơ minh chứng & Báo cáo đồ án | Quản lý DA | Evidence Package, Báo cáo kỹ thuật tổng kết, Slide | Cả nhóm | M9, M10 |
-| **1.2.1** | Kho mã nguồn & CI Actions | Hạ tầng | GitHub Repo (`main`/`dev`), flake8/black, pytest workflow | Lê Công Quốc Mỹ | M1 (T2) |
+| **1.2.1** | Kho mã nguồn & CI Actions | Hạ tầng | GitHub Repo (`main`/`dev`), `ruff`, `pytest`, `pnpm check`, `vitest` workflow | Lê Công Quốc Mỹ | M1 (T2) |
 | **1.2.2** | Môi trường GPU & Cấu hình thư viện | Hạ tầng | Google Colab/Kaggle notebook mẫu, `requirements.txt` | Nguyễn Văn Lê Duy | M2 (T4) |
 | **1.2.3** | Bộ dữ liệu phản hồi CSKH tiếng Anh | Dữ liệu | Tập train/val/test CSKH tiếng Anh trích từ Amazon Reviews | Nguyễn Văn Lê Duy | M2 (T4) |
 | **1.2.4** | Tập kiểm thử 150–200 ticket CSKH gán nhãn | Dữ liệu | File `testset_human_labeled.json` (150–200 ticket EN có nhãn) | Nguyễn Phương Thảo | M3 (T6) |
@@ -110,21 +110,21 @@ Tài liệu được xây dựng chặt chẽ theo hướng dẫn thực hành c
 | **1.4.5** | Giao diện API suy luận phân tích khía cạnh | Bài toán 1 | Module `predict_aspects(text)` trả về list aspect, sentiment, conf | Nguyễn Văn Lê Duy | M5 (T9) |
 | **1.5.1** | Từ điển từ khóa khẩn cấp & Trọng số khía cạnh | Bài toán 2 | File `configs/priority_rules.yaml` danh mục khẩn cấp & trọng số | Nguyễn Viết Pháp | M4 (T7) |
 | **1.5.2** | Bộ trích xuất cường độ cảm xúc câu | Bài toán 2 | Module trích xuất CAPS LOCK, dấu cảm thán, dấu hỏi | Nguyễn Viết Pháp | M4 (T7) |
-| **1.5.3** | Hàm tính điểm ưu tiên khía cạnh nghiêm trọng nhất | Bài toán 2 | Module `calculate_priority()` xuất điểm [0–1] & explanation | Nguyễn Viết Pháp | M6 (T11) |
+| **1.5.3** | Hàm tính điểm ưu tiên khía cạnh nghiêm trọng nhất | Bài toán 2 | Module `calculate_priority()` xuất điểm `[0–100]` & `PriorityBreakdown` | Nguyễn Viết Pháp | M6 (T11) |
 | **1.5.4** | Báo cáo kiểm thử đồng thuận nghiệp vụ | Bài toán 2 | Báo cáo đo độ đồng thuận ≥ 80% trên 150–200 ticket testset | Nguyễn Phương Thảo | M6 (T11) |
-| **1.6.1** | Lược đồ CSDL vé hỗ trợ và khía cạnh & ORM | Bài toán 2 | SQLAlchemy models (`Ticket`, `TicketAspect`), SQLite `tickets.db` | Lê Công Quốc Mỹ | M2 (T4) |
-| **1.6.2** | Bộ thao tác dữ liệu vé hỗ trợ (DAL CRUD) | Bài toán 2 | Module `src/database/repository.py` thao tác dữ liệu vé | Nguyễn Viết Pháp | M4 (T7) |
+| **1.6.1** | Lược đồ CSDL Storefront, vé hỗ trợ & ORM | Bài toán 2 | 7 bảng SQLAlchemy 2.x (`db/models.py`), SQLite WAL & Neon PostgreSQL | Lê Công Quốc Mỹ | M2 (T4) |
+| **1.6.2** | Bộ thao tác dữ liệu DAL CRUD & DIP Ports | Bài toán 2 | Module `adapters/persistence/sqlalchemy_repos.py` & `db/repository.py` | Nguyễn Viết Pháp | M4 (T7) |
 | **1.6.3** | Cấu trúc hàng đợi ưu tiên nội bộ `heapq` | Bài toán 2 | Class `TicketPriorityQueue` hỗ trợ push, pop theo priority và time | Nguyễn Viết Pháp | M6 (T11) |
 | **1.6.4** | Quản lý vòng đời 4 trạng thái vé | Bài toán 2 | State manager: `new` -> `assigned` -> `in_progress` -> `resolved` | Nguyễn Viết Pháp | M6 (T11) |
-| **1.7.1** | Giao diện hộp thư ưu tiên | Giao diện | Dashboard Inbox sắp xếp priority giảm dần, phân màu | Nguyễn Viết Pháp | M7 (T12) |
-| **1.7.2** | Bảng điều khiển phân tích thống kê khía cạnh | Giao diện | Biểu đồ Plotly phân bố khía cạnh, cảm xúc, cấp độ ưu tiên | Nguyễn Viết Pháp | M7 (T12) |
-| **1.7.3** | Khung tiếp nhận & Kiểm thử thời gian thực | Giao diện | Form nhập ticket tiếng Anh, chạy toàn trình hiển thị ABSA & Queue | Nguyễn Viết Pháp | M7 (T12) |
-| **1.7.4** | Giao diện cập nhật trạng thái & Phân công | Giao diện | Component thao tác cập nhật trạng thái, phân công nhân sự | Nguyễn Viết Pháp | M7 (T12) |
-| **1.8.1** | API điều phối tập trung (FastAPI) | Tích hợp | Endpoints `/tickets`, `/status`, tích hợp 2 bài toán | Lê Công Quốc Mỹ | M7 (T12) |
-| **1.8.2** | Bộ kiểm thử tích hợp luồng 2 bài toán | Tích hợp | Test script E2E từ text tiếng Anh thô -> ABSA -> Priority -> DB | Nguyễn Phương Thảo | M8 (T13) |
-| **1.8.3** | Bộ kịch bản kiểm thử tình huống biên | Tích hợp | Kịch bản văn bản dài, không khía cạnh, ngoại ngữ gắn cờ | Nguyễn Phương Thảo | M8 (T13) |
-| **1.8.4** | Bộ dữ liệu demo giả lập tích hợp sẵn | Tích hợp | Script tự động nạp 50–100 ticket CSKH tiếng Anh mẫu | Nguyễn Viết Pháp | M8 (T13) |
-| **1.8.5** | Bản phát hành đóng gói hoàn chỉnh | Tích hợp | Release v3.0 trên GitHub, script chạy 1 dòng `run_app.bat` | Cả nhóm | M8 (T13) |
+| **1.7.1** | Giao diện Storefront & Hộp thư ưu tiên | Giao diện | `StorefrontPage`, `ProductDetailPage`, `InboxPage` (React + Vite) | Nguyễn Viết Pháp | M7 (T12) |
+| **1.7.2** | Bảng điều khiển phân tích thống kê khía cạnh | Giao diện | Biểu đồ **Recharts** phân bố khía cạnh, cảm xúc, cấp độ ưu tiên | Nguyễn Viết Pháp | M7 (T12) |
+| **1.7.3** | Khung tiếp nhận & Kiểm thử thời gian thực | Giao diện | `TesterPage` (`/admin/tester`) + Form gửi đánh giá Storefront | Nguyễn Viết Pháp | M7 (T12) |
+| **1.7.4** | Giao diện Auth RBAC & Cập nhật trạng thái | Giao diện | `AuthPage` (`/login`), `StatusSelect`, modal chi tiết vé | Nguyễn Viết Pháp | M7 (T12) |
+| **1.8.1** | API điều phối tập trung (FastAPI + Worker) | Tích hợp | `api/main.py`, `api/model_worker.py`, JWT RBAC, 7 routers (`/api/v1/*`) | Lê Công Quốc Mỹ | M7 (T12) |
+| **1.8.2** | Bộ kiểm thử tích hợp luồng 2 bài toán | Tích hợp | `tests/` (88 pytest BE + 32 vitest FE) & `scripts/verify_system.py` | Nguyễn Phương Thảo | M8 (T13) |
+| **1.8.3** | Bộ kịch bản kiểm thử tình huống biên | Tích hợp | Kịch bản văn bản dài, rỗng/HTML, không khía cạnh, ngoại ngữ gắn cờ | Nguyễn Phương Thảo | M8 (T13) |
+| **1.8.4** | Bộ dữ liệu Storefront & M-ABSA tích hợp sẵn | Tích hợp | `SeedService` + `seeds/mabsa_store_seed.json` (8 SP, 82 reviews, 5 users) | Nguyễn Viết Pháp | M8 (T13) |
+| **1.8.5** | Bản phát hành & Hạ tầng triển khai hoàn chỉnh | Tích hợp | `docker-compose.prod.yml`, `render.yaml`, `vercel.json`, `docs/DEPLOY.md`, `start.md` | Cả nhóm | M8 (T13) |
 
 ---
 
@@ -167,14 +167,14 @@ Tài liệu được xây dựng chặt chẽ theo hướng dẫn thực hành c
 ### Nhóm 1.2: Hạ tầng kỹ thuật, Môi trường & Dữ liệu (Infrastructure & Data)
 
 #### WBS 1.2.1: Kho lưu trữ mã nguồn & Luồng kiểm thử tự động
-- **Phạm vi:** Thiết lập GitHub Repository với quy tắc bảo vệ nhánh cho `main` và `dev`; cài đặt cấu trúc thư mục (`src/`, `tests/`, `configs/`, `data/`); cấu hình workflow GitHub Actions tự động kiểm tra flake8, black và pytest khi tạo PR.
+- **Phạm vi:** Thiết lập GitHub Repository với quy tắc bảo vệ nhánh cho `main` và `dev`; cài đặt cấu trúc thư mục (`ticket-triage-be/`, `ticket-triage-fe/`, `contracts/`, `docs/`); cấu hình workflow GitHub Actions tự động kiểm tra `ruff`, `pytest`, TypeScript/ESLint và `vitest` khi tạo PR.
 - **Sản phẩm bàn giao:** Repository GitHub có bảo vệ nhánh; workflow `.github/workflows/ci.yml`.
 - **Tiêu chí nghiệm thu:** Không thể merge trực tiếp vào `main` khi chưa qua review và CI pass.
 - **Chủ sở hữu:** Lê Công Quốc Mỹ (Tech Lead) | **Milestone:** M1 (Tuần 2).
 
 #### WBS 1.2.2: Môi trường huấn luyện GPU & Tệp cấu hình thư viện
-- **Phạm vi:** Cấu hình môi trường Google Colab / Kaggle Notebooks có GPU T4 miễn phí; kiểm tra PyTorch và CUDA; xây dựng tệp `requirements.txt` chuẩn hóa các thư viện (`transformers`, `datasets`, `peft`, `accelerate`, `sqlalchemy`, `streamlit`, `fastapi`).
-- **Sản phẩm bàn giao:** Notebook mẫu huấn luyện kết nối GPU; tệp `requirements.txt` chuẩn hóa.
+- **Phạm vi:** Cấu hình môi trường chạy AI / GPU và phân tách tệp thư viện chuẩn (`requirements.txt` nhẹ cho Cloud/Render, `requirements-dev.txt` cho test/lint, `requirements-ml.txt` cho `torch`/`transformers`).
+- **Sản phẩm bàn giao:** Các tệp `requirements*.txt` chuẩn hóa & môi trường chạy DeBERTa.
 - **Tiêu chí nghiệm thu:** Cài đặt thành công không lỗi dependency; chạy được test tensor trên GPU T4.
 - **Chủ sở hữu:** Nguyễn Văn Lê Duy | **Milestone:** M2 (Tuần 4).
 
@@ -291,9 +291,9 @@ Tài liệu được xây dựng chặt chẽ theo hướng dẫn thực hành c
   1. *Điểm nền (Base score):* Xác định khía cạnh tiêu cực có trọng số cao nhất (*worst-aspect-wins*), kết hợp độ tin cậy của mô hình;
   2. *Điểm phạt cộng dồn:* Phạt thêm nếu ticket chứa nhiều khía cạnh cùng tiêu cực;
   3. *Điểm bổ sung:* Trọng số từ khóa khẩn cấp và hệ số cường độ cú pháp;
-  4. *Chuẩn hóa & Phân cấp:* Giới hạn trong $[0.0, 1.0]$, phân cấp 4 mức (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`);
-  5. *Giải trình:* Sinh trường giải thích minh bạch `explanation` (Auditable).
-- **Sản phẩm bàn giao:** Module `src/priority/priority_engine.py`.
+  4. *Chuẩn hóa & Phân cấp:* Giới hạn trong $[0.0, 100.0]$, phân cấp 3 mức (`CRITICAL >= 70.0`, `MEDIUM 30.0–69.9`, `LOW < 30.0`);
+  5. *Giải trình:* Sinh `PriorityBreakdown` minh bạch (`reasons`, `base`, `urgency_bonus`, `intensity_bonus`, `aspect_bonus`).
+- **Sản phẩm bàn giao:** Module `ticket_triage/core/priority/priority_engine.py`.
 - **Tiêu chí nghiệm thu:** 100% quyết định có `explanation` rõ ràng; điểm số chuẩn xác; tuyệt đối không dùng mô hình hộp đen để dự đoán priority.
 - **Chủ sở hữu:** Nguyễn Viết Pháp | **Milestone:** M6 (Tuần 11).
 
@@ -307,17 +307,17 @@ Tài liệu được xây dựng chặt chẽ theo hướng dẫn thực hành c
 
 ### Nhóm 1.6: Module 4 — Bài toán 2: Hệ thống hàng đợi & Lưu trữ dữ liệu (Queue & Storage)
 
-#### WBS 1.6.1: Lược đồ CSDL vé hỗ trợ và khía cạnh & Đối tượng ORM
-- **Phạm vi:** Thiết kế lược đồ CSDL quan hệ bằng SQLAlchemy ORM và SQLite gồm 2 bảng:
-  - Bảng chính `tickets`: `id`, `raw_text`, `detected_lang`, `priority_score`, `priority_level`, `priority_explanation`, `dominant_aspect`, `status`, `assigned_to`, `needs_manual_review`, `created_at`, `updated_at`.
-  - Bảng phụ `ticket_aspects`: `id`, `ticket_id` (Foreign Key cascade delete), `aspect_category`, `sentiment`, `confidence`.
-- **Sản phẩm bàn giao:** Module `src/database/models.py` và script tạo database `src/database/init_db.py`.
-- **Tiêu chí nghiệm thu:** Lược đồ CSDL chuẩn hóa, quan hệ 1-N toàn vẹn, khởi tạo CSDL SQLite thành công không lỗi.
+#### WBS 1.6.1: Lược đồ CSDL Storefront, vé hỗ trợ và khía cạnh & ORM
+- **Phạm vi:** Thiết kế lược đồ CSDL quan hệ bằng SQLAlchemy 2.x (chạy trên cả **SQLite WAL** và **Neon PostgreSQL**) gồm 7 bảng:
+  - Nhóm Storefront & Auth: `users`, `categories`, `products`, `product_reviews`, `product_review_aspects`.
+  - Nhóm Triage: `tickets` (kèm provenance `source`, `product_id`, `product_name`, `product_slug`, `user_id`, `author_name`) và `ticket_aspects` (Foreign Key cascade delete).
+- **Sản phẩm bàn giao:** Module `ticket_triage/db/models.py`, `session.py` (`pool_pre_ping`, unpooled DDL engine) và `init_db.py`.
+- **Tiêu chí nghiệm thu:** Lược đồ CSDL chuẩn hóa, quan hệ toàn vẹn, khởi tạo thành công trên cả SQLite và Neon PostgreSQL.
 - **Chủ sở hữu:** Lê Công Quốc Mỹ (Tech Lead) | **Milestone:** M2 (Tuần 4).
 
-#### WBS 1.6.2: Bộ thao tác dữ liệu vé hỗ trợ và khía cạnh (DAL CRUD)
-- **Phạm vi:** Xây dựng lớp truy cập dữ liệu (Data Access Layer - DAL): các hàm tạo mới vé kèm danh sách khía cạnh (`create_ticket_with_aspects`), đọc danh sách vé sắp xếp theo priority giảm dần (`get_tickets`), lấy chi tiết kèm khía cạnh (`get_ticket_by_id`), cập nhật trạng thái và người phụ trách (`update_ticket_status`).
-- **Sản phẩm bàn giao:** Module `src/database/repository.py`.
+#### WBS 1.6.2: Bộ thao tác dữ liệu vé hỗ trợ & DIP Repositories
+- **Phạm vi:** Xây dựng lớp truy cập dữ liệu qua DIP Ports (`domain/ports/repositories.py`) và adapter SQLAlchemy (`adapters/persistence/sqlalchemy_repos.py`, `db/repository.py`): lưu ticket + aspects trong 1 transaction, truy vấn Storefront Catalog & Reviews, lọc phân trang và cập nhật trạng thái.
+- **Sản phẩm bàn giao:** Module `adapters/persistence/sqlalchemy_repos.py` và `db/repository.py`.
 - **Tiêu chí nghiệm thu:** Thực thi đúng transaction an toàn, tự động rollback khi phát sinh lỗi, truy vấn nạp kèm bảng con (joined load) tối ưu.
 - **Chủ sở hữu:** Nguyễn Viết Pháp | **Milestone:** M4 (Tuần 7).
 
@@ -335,64 +335,64 @@ Tài liệu được xây dựng chặt chẽ theo hướng dẫn thực hành c
 
 ---
 
-### Nhóm 1.7: Module 5 — Giao diện điều phối & Trực quan hóa dữ liệu (Dashboard Subsystem)
+### Nhóm 1.7: Module 5 — Giao diện Storefront & Cổng Quản trị Dashboard (React + Vite)
 
-#### WBS 1.7.1: Giao diện hộp thư ưu tiên & Bảng danh sách vé hỗ trợ
-- **Phạm vi:** Xây dựng giao diện hòm thư thông minh (Triage Inbox) trên Streamlit: danh sách vé hỗ trợ tiếng Anh được sắp xếp tự động theo thứ tự ưu tiên giảm dần; hiển thị huy hiệu màu sắc trực quan (Đỏ: CRITICAL, Cam: HIGH, Vàng: MEDIUM, Xanh: LOW); hiển thị khía cạnh nổi bật và các bộ lọc tìm kiếm.
-- **Sản phẩm bàn giao:** Module giao diện `src/dashboard/views/inbox_view.py`.
-- **Tiêu chí nghiệm thu:** Giao diện tải nhanh, hiển thị thông tin trực quan, tự động cập nhật vị trí danh sách khi có vé mới.
+#### WBS 1.7.1: Giao diện Storefront AI ABSA & Hộp thư ưu tiên Admin
+- **Phạm vi:** Xây dựng giao diện web SPA bằng **React 18 + TypeScript + TailwindCSS + TanStack Query**: Cửa hàng `StorefrontPage` (`/`) & `ProductDetailPage` (`/products/:slug`) hiển thị mức độ hài lòng & Top `#1 · #2 · #3` khía cạnh Bayesian từ AI ABSA; Cổng Admin `InboxPage` (`/admin`) hiển thị vé thật sắp xếp theo độ ưu tiên giảm dần và badge nguồn sản phẩm.
+- **Sản phẩm bàn giao:** `ticket-triage-fe/src/pages/StorefrontPage.tsx`, `ProductDetailPage.tsx`, `InboxPage.tsx`.
+- **Tiêu chí nghiệm thu:** Giao diện tải nhanh, phân tách rạch ròi Storefront công khai và Admin nội bộ.
 - **Chủ sở hữu:** Nguyễn Viết Pháp | **Milestone:** M7 (Tuần 12).
 
 #### WBS 1.7.2: Bảng điều khiển phân tích thống kê khía cạnh cảm xúc
-- **Phạm vi:** Xây dựng trang tổng quan thống kê (Analytics Dashboard) sử dụng thư viện Plotly: trực quan hóa phân bố các khía cạnh phàn nàn nhiều nhất (Aspect Distribution), biểu đồ cảm xúc theo từng khía cạnh, biểu đồ phân bố mức độ ưu tiên, và tiến độ xử lý trạng thái vé.
-- **Sản phẩm bàn giao:** Module giao diện `src/dashboard/views/analytics_view.py`.
-- **Tiêu chí nghiệm thu:** Các biểu đồ hiển thị tương tác mượt mà, tự động cập nhật số liệu từ CSDL SQLite.
+- **Phạm vi:** Xây dựng trang tổng quan thống kê (`AnalyticsPage`, `/admin/analytics`) sử dụng thư viện **Recharts**: trực quan hóa 4 thẻ KPI, phân bố cảm xúc/ưu tiên, Ma trận Khía cạnh × Cảm xúc và tần suất khía cạnh.
+- **Sản phẩm bàn giao:** `ticket-triage-fe/src/pages/AnalyticsPage.tsx`.
+- **Tiêu chí nghiệm thu:** Các biểu đồ hiển thị tương tác mượt mà, cập nhật số liệu trực tiếp từ API `/api/v1/stats/*`.
 - **Chủ sở hữu:** Nguyễn Viết Pháp | **Milestone:** M7 (Tuần 12).
 
 #### WBS 1.7.3: Khung tiếp nhận & Kiểm thử phân loại vé thời gian thực
-- **Phạm vi:** Xây dựng khung mô phỏng trực tiếp (Live Simulator Panel): cho phép nhập bất kỳ đoạn văn bản ticket tiếng Anh nào; nhấn nút phân tích để kích hoạt pipeline 2 bài toán chạy ngầm và hiển thị ngay lập tức: các khía cạnh trích xuất kèm cảm xúc, điểm ưu tiên, căn cứ giải thích `explanation` và vị trí trong hàng đợi.
-- **Sản phẩm bàn giao:** Component `src/dashboard/components/simulator.py`.
-- **Tiêu chí nghiệm thu:** Phản hồi kết quả trực quan trong vòng 1–2 giây; hiển thị minh bạch từng bước xử lý của pipeline.
+- **Phạm vi:** Xây dựng khung kiểm thử trực tiếp (`TesterPage`, `/admin/tester`) cho phép admin thử nghiệm pipeline và theo dõi trạng thái model (`/api/v1/health`), cùng form viết đánh giá của khách hàng trên trang sản phẩm.
+- **Sản phẩm bàn giao:** `ticket-triage-fe/src/pages/TesterPage.tsx` và component đánh giá trong `ProductDetailPage.tsx`.
+- **Tiêu chí nghiệm thu:** Phản hồi trực quan, hiển thị minh bạch `PriorityBreakdown` và các khía cạnh ABSA.
 - **Chủ sở hữu:** Nguyễn Viết Pháp | **Milestone:** M7 (Tuần 12).
 
-#### WBS 1.7.4: Giao diện thao tác cập nhật trạng thái & Phân công xử lý
-- **Phạm vi:** Xây dựng các thành phần tương tác trên giao diện cho phép nhân viên CSKH click xem chi tiết vé và danh sách khía cạnh, gán nhân sự phụ trách, chọn cập nhật trạng thái tiến độ (`in_progress`, `resolved`); dữ liệu được lưu tức thì vào SQLite và làm mới trạng thái trên giao diện.
-- **Sản phẩm bàn giao:** Component `src/dashboard/components/ticket_actions.py`.
-- **Tiêu chí nghiệm thu:** Thao tác cập nhật tức thì, có thông báo toast thành công; đồng bộ trạng thái ngay lập tức vào CSDL.
+#### WBS 1.7.4: Giao diện Auth RBAC & Thao tác cập nhật trạng thái
+- **Phạm vi:** Xây dựng trang đăng nhập/đăng ký JWT (`AuthPage`, `/login`), trang chặn phân quyền `AdminAccessDeniedPage`, modal chi tiết vé `TicketTable` kèm highlight chứng cứ ABTE và dropdown cập nhật trạng thái FSM `StatusSelect`.
+- **Sản phẩm bàn giao:** `AuthPage.tsx`, `AdminAccessDeniedPage.tsx`, `TicketTable.tsx`, `StatusSelect.tsx`.
+- **Tiêu chí nghiệm thu:** Cập nhật trạng thái optimistic + rollback tức thì, khóa bước chuyển FSM sai và bảo vệ route `/admin/*`.
 - **Chủ sở hữu:** Nguyễn Viết Pháp | **Milestone:** M7 (Tuần 12).
 
 ---
 
 ### Nhóm 1.8: Tích hợp toàn hệ thống, Kiểm thử & Đóng gói bàn giao
 
-#### WBS 1.8.1: Giao diện lập trình ứng dụng điều phối tập trung (FastAPI Core Pipeline API)
-- **Phạm vi:** Xây dựng hàm điều phối toàn trình `process_ticket_pipeline(raw_text)` kết nối tuần tự Bài toán 1 (ABSA Subsystem) sang Bài toán 2 (Priority & Queue Subsystem); đóng gói thành RESTful API sử dụng FastAPI: `POST /tickets` (tiếp nhận vé mới, chạy pipeline và lưu trữ), `GET /tickets` (lấy danh sách theo thứ tự ưu tiên), `GET /tickets/{id}` (chi tiết vé), `PATCH /tickets/{id}/status` (cập nhật trạng thái).
-- **Sản phẩm bàn giao:** Ứng dụng FastAPI hoàn chỉnh `src/api/main.py`.
-- **Tiêu chí nghiệm thu:** 100% endpoints trả về mã HTTP status chuẩn, có Swagger UI tự động tại `/docs`; tích hợp thông suốt 2 bài toán.
+#### WBS 1.8.1: API điều phối tập trung (FastAPI + Model Worker)
+- **Phạm vi:** Xây dựng Composition Root (`api/container.py`), dịch vụ điều phối (`application/triage_service.py`, `review_service.py`, `catalog_service.py`, `auth_service.py`), 7 nhóm router RESTful (`/api/v1/auth`, `/store`, `/tickets`, `/stats`, `/meta`, `/health`, `/infer`) và ứng dụng `api/model_worker.py` phục vụ suy luận từ xa (`MODEL_NAME=remote`).
+- **Sản phẩm bàn giao:** `ticket_triage/api/main.py`, `api/model_worker.py`, `api/container.py`.
+- **Tiêu chí nghiệm thu:** 100% endpoints trả về HTTP status chuẩn, có Swagger UI tại `/api/v1/docs`; tích hợp thông suốt 2 bài toán và chế độ Hybrid Cloud.
 - **Chủ sở hữu:** Lê Công Quốc Mỹ (Tech Lead) | **Milestone:** M7 (Tuần 12).
 
 #### WBS 1.8.2: Bộ kiểm thử tích hợp luồng xử lý toàn trình 2 bài toán
-- **Phạm vi:** Xây dựng kịch bản kiểm thử tích hợp tự động (End-to-End Test Suite): kiểm tra chu trình hoàn chỉnh từ lúc nhập một vé tiếng Anh thô, qua tiền xử lý, mô hình ABSA NLI, tính điểm ưu tiên, đẩy vào hàng đợi `heapq`, lưu vào CSDL SQLite và hiển thị chính xác trên Dashboard Streamlit.
-- **Sản phẩm bàn giao:** Tệp kiểm thử tích hợp `tests/test_end_to_end_pipeline.py`.
-- **Tiêu chí nghiệm thu:** Toàn bộ chu trình vận hành thông suốt không lỗi ngoại lệ; dữ liệu đồng bộ nhất quán giữa API, CSDL và giao diện.
+- **Phạm vi:** Xây dựng bộ kiểm thử tự động toàn hệ thống: 88 tests Pytest Backend (bao gồm E2E pipeline, Auth RBAC, DIP, Bayesian insights, M-ABSA seed, Remote inference worker), 32 tests Vitest Frontend và kịch bản `scripts/verify_system.py`.
+- **Sản phẩm bàn giao:** Thư mục `ticket-triage-be/tests/`, `ticket-triage-fe/src/**/*.test.*` và `scripts/verify_system.py`.
+- **Tiêu chí nghiệm thu:** Toàn bộ chu trình vận hành thông suốt không lỗi; CI pass 100%.
 - **Chủ sở hữu:** Nguyễn Phương Thảo (QA) | **Milestone:** M8 (Tuần 13).
 
 #### WBS 1.8.3: Bộ kịch bản kiểm thử tình huống biên & Ngoại lệ
-- **Phạm vi:** Xây dựng và thực thi bộ kiểm thử các trường hợp dữ liệu xấu và tình huống ngoại lệ: chuỗi rỗng, văn bản dài hơn 2000 từ, văn bản chứa toàn ký tự đặc biệt, văn bản không phải tiếng Anh (bị gắn cờ xem xét thủ công), vé không chứa bất kỳ khía cạnh nào được nhận diện; xác minh hệ thống luôn xử lý an toàn có log ghi nhận.
-- **Sản phẩm bàn giao:** Báo cáo kiểm thử biên `reports/edge_cases_test_report.md`.
-- **Tiêu chí nghiệm thu:** Hệ thống không bao giờ bị crash hoặc trả về lỗi 500 không kiểm soát; các trường hợp lỗi đều được xử lý an toàn.
+- **Phạm vi:** Kiểm thử các trường hợp dữ liệu xấu và tình huống ngoại lệ: chuỗi rỗng/HTML, văn bản > 5000 ký tự, văn bản không phải tiếng Anh (gắn cờ duyệt thủ công), vé không có khía cạnh, và fallback khi Remote Model Worker ngoại tuyến.
+- **Sản phẩm bàn giao:** `tests/test_regression_issues.py`, `tests/test_remote_inference.py` và `scripts/verify_system.py`.
+- **Tiêu chí nghiệm thu:** Hệ thống không bao giờ bị crash hoặc trả về lỗi 500 không kiểm soát.
 - **Chủ sở hữu:** Nguyễn Phương Thảo (QA) | **Milestone:** M8 (Tuần 13).
 
-#### WBS 1.8.4: Bộ dữ liệu demo giả lập tích hợp sẵn
-- **Phạm vi:** Xây dựng script tự động nạp (seed) bộ 50–100 ticket CSKH tiếng Anh mẫu đa dạng tình huống vào CSDL SQLite khi khởi động ứng dụng lần đầu; bao gồm đầy đủ các mức độ khẩn cấp, các trạng thái xử lý để phục vụ buổi thuyết trình demo trực tiếp trước hội đồng.
-- **Sản phẩm bàn giao:** Script tạo dữ liệu mẫu `scripts/seed_demo_data.py`.
-- **Tiêu chí nghiệm thu:** Chạy lệnh 1 dòng là có ngay cơ sở dữ liệu mẫu sinh động, sẵn sàng cho demo.
+#### WBS 1.8.4: Bộ dữ liệu Storefront & M-ABSA tích hợp sẵn
+- **Phạm vi:** Xây dựng `SeedService` idempotent và bộ fixture `seeds/mabsa_store_seed.json` (3 danh mục, 8 sản phẩm, 82 đánh giá M-ABSA thực tế, 5 tài khoản demo); tự động nạp khi `AUTO_SEED_DEMO=true` và DB trống.
+- **Sản phẩm bàn giao:** `application/seed_service.py` và `scripts/seed_demo_data.py`.
+- **Tiêu chí nghiệm thu:** Hỗ trợ nạp dữ liệu an toàn cả trên SQLite và Neon PostgreSQL mà không tạo trùng lặp.
 - **Chủ sở hữu:** Nguyễn Viết Pháp | **Milestone:** M8 (Tuần 13).
 
-#### WBS 1.8.5: Bản phát hành đóng gói hoàn chỉnh
-- **Phạm vi:** Đóng gói toàn bộ mã nguồn, tài liệu và môi trường thành bản phát hành hoàn chỉnh trên GitHub Release; viết hướng dẫn cài đặt và triển khai chi tiết từng bước trong file `README.md`; cung cấp script khởi chạy 1 lệnh (`run_app.bat` / `run_app.sh`).
-- **Sản phẩm bàn giao:** Bản phát hành chính thức trên GitHub, file `README.md` và script khởi chạy ứng dụng.
-- **Tiêu chí nghiệm thu:** Người dùng mới có thể clone repository và khởi chạy toàn bộ hệ thống cục bộ trong vòng 5 phút theo tài liệu hướng dẫn.
+#### WBS 1.8.5: Bản phát hành & Hạ tầng triển khai \$0/tháng hoàn chỉnh
+- **Phạm vi:** Đóng gói cấu hình chạy Docker Compose (`docker.yaml`, `docker-compose.prod.yml`), cấu hình Cloud \$0/tháng (`render.yaml` cho Render Free ~81 MB RAM, `ticket-triage-fe/vercel.json` cho Vercel, `neon.ts` cho Neon PostgreSQL), phân tách `.env.example` và cập nhật tài liệu vận hành (`docs/DEPLOY.md`, `docs/start.md`, `README.md`).
+- **Sản phẩm bàn giao:** Bộ cấu hình deploy hoàn chỉnh và tài liệu hướng dẫn [DEPLOY.md](./DEPLOY.md), [start.md](./start.md).
+- **Tiêu chí nghiệm thu:** Khởi chạy local hoặc deploy Hybrid Cloud (Vercel + Render + Neon + Model Worker Tunnel) ổn định.
 - **Chủ sở hữu:** Cả nhóm (Lê Công Quốc Mỹ phụ trách kỹ thuật) | **Milestone:** M8 (Tuần 13).
 
 ---

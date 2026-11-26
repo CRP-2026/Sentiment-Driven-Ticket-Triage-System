@@ -22,7 +22,7 @@ Theo quy định của học phần, mỗi cột mốc tuần là một cổng k
 | **Week 6** | **Risk Register update #1** | Chứa các rủi ro **thực sự đã xảy ra trong Sprint 1** — không chỉ là các rủi ro lý thuyết, chung chung. | [Risk-Register-Ticket-Triage-System.md](./Risk-Register-Ticket-Triage-System.md) (Mục 3.1): Ghi nhận 6 nhóm rủi ro kỹ thuật nổ ra thật trong Sprint 1 (`RR-01` $\rightarrow$ `RR-06`), bao gồm: trôi phạm vi đa ngôn ngữ (`RR-01`), `langdetect` nhận nhầm 40% câu tiếng Anh ngắn (`RR-04`), regex `clean_text` biến `"coool"` thành `"col"` (`RR-04`), hàm `_is_negated` triệt tiêu nhầm điểm khẩn cấp của từ `"refund"` (`RR-05`), lỗi substring `"issue"` $\rightarrow$ `"sue"` trong `mock.py` (`RR-03`), và lệch 7 giờ GMT+7 (`RR-06`). | **PASS** ✅ |
 | **Week 7** | **Sprint 1 Retrospective + Sprint 2 Plan** | Phản ánh trung thực những gì *thực sự* đã diễn ra (cụ thể, không chung chung); kế hoạch Sprint 2 tích hợp bài học từ Sprint 1. | [Risk-Register-Ticket-Triage-System.md](./Risk-Register-Ticket-Triage-System.md) & [Issue-second.md](./Issue-second.md): Phân tích Root Cause của các lỗi phát sinh cuối Sprint 1, phân công lại nhiệm vụ theo mã WBS cho 5 thành viên và lập **Kế hoạch triển khai 3 đợt (Sprint 2 Implementation Plan)** gồm: viết bộ kiểm thử hồi quy `test_regression_issues.py`, nạp cấu hình YAML động và đại tu toàn diện giao diện React SPA. | **PASS** ✅ |
 | **Week 11** | **Risk Register update #2 + Real scope change handled** | Sổ đăng ký rủi ro thể hiện sự tiến hóa thực sự kể từ tuần 6; ít nhất một thay đổi phạm vi thực tế được xử lý và ghi nhận. | [Risk-Register-Ticket-Triage-System.md](./Risk-Register-Ticket-Triage-System.md) (Mục 3.2):<br>1. **Tiến hóa rủi ro:** Đóng toàn bộ rủi ro tuần 6 (`RR-01` $\rightarrow$ `RR-06`) cùng 2 rủi ro về Frontend UI/UX & Lockfile CI (`RR-07, RR-08`), đồng thời kiểm soát và xử lý 2 rủi ro đồng bộ ở đợt 2 (`RR-09, RR-10` từ [Issue-second.md](./Issue-second.md)).<br>2. **Xử lý Scope Change thực tế:** Ghi nhận `CR-01` (cắt dịch máy sang English-only ở PR `#11`), `CR-02` (bỏ nhãn `not_mentioned` ở PR `#28`, đổi thang điểm `0–100` 3 mức), và `CR-03` (nâng cấp giao diện từ Streamlit sang React 18 + Vite + TailwindCSS + Recharts SPA ở PR `#30` & Commit `5f995c4`). | **PASS** ✅ |
-| **Week 13** | **Project Closure** | Nghiệm thu thực tế trên sản phẩm bàn giao thực tế; thực hiện tổng kết hồi cứu toàn dự án (*Whole-project retrospective*). | [Final-Report-Evidence-Package-Ticket-Triage-System.md](./Final-Report-Evidence-Package-Ticket-Triage-System.md) (Mục II.6 & II.7): Chạy script nghiệm thu `ticket-triage-be/scripts/verify_system.py`, hoàn tất 100% bài kiểm thử Backend + Frontend, đóng gói Docker Compose (`docker-compose.demo.yml`) và đúc kết 3 bài học kinh nghiệm cùng 4 cải tiến chiến lược toàn dự án. | **PASS** ✅ |
+| **Week 13** | **Project Closure** | Nghiệm thu thực tế trên sản phẩm bàn giao thực tế; thực hiện tổng kết hồi cứu toàn dự án (*Whole-project retrospective*). | [Final-Report-Evidence-Package-Ticket-Triage-System.md](./Final-Report-Evidence-Package-Ticket-Triage-System.md) (Mục II.6, II.7 & II.8): Chạy script nghiệm thu `ticket-triage-be/scripts/verify_system.py`, hoàn tất **88 pytest + 32 vitest**, đóng gói Docker (`docker-compose.prod.yml`) + triển khai Hybrid Cloud (`render.yaml`, `vercel.json`, Neon PostgreSQL, `model_worker`), và đúc kết bài học kinh nghiệm. | **PASS** ✅ |
 
 ---
 
@@ -30,8 +30,8 @@ Theo quy định của học phần, mỗi cột mốc tuần là một cổng k
 
 | Tiêu chí chấm điểm (Rubric Component) | Trọng số (Weight) | Giải trình bằng chứng thực tế từ hệ thống `TICKET-TRIAGE-01` (Evidence Justification) | Điểm tự đánh giá (Thang 10) | Điểm quy đổi theo trọng số |
 | :--- | :---: | :--- | :---: | :---: |
-| **0. Cổng xác thực dự án (`Project Authenticity Gate` — real repo/deliverable, real management event handled)** | **Pass / Fail Gate**<br>*(Khống chế tối đa 5/10 nếu không đạt)* | **ĐẠT TUYỆT ĐỐI (PASS):**<br>- **Real Deliverable:** Hệ thống Full-stack hoạt động hoàn chỉnh gồm Backend FastAPI + SQLAlchemy 2.0 + SQLite WAL (`ticket-triage-be/`) và Frontend React 18 + TypeScript + TailwindCSS + Recharts (`ticket-triage-fe/`).<br>- **Real Management Events:** Xử lý 2 đợt rà soát lỗi kỹ thuật thực tế (#1–#8 và #9–#14) cùng 3 yêu cầu thay đổi phạm vi (`CR-01, CR-02, CR-03`). | **PASS** | **Mở khóa 100% thang điểm** |
-| **1. Tính đầy đủ & khả thi của kế hoạch (`Plan completeness & feasibility`: WBS, schedule, risk)** | **30%** | - **WBS chuẩn PMI:** 8 nhóm, 38 Work Packages phủ 100% phạm vi, ước lượng 152 SP hợp lý cho nhóm 5 người trong 15 tuần.<br>- **Schedule & Milestones:** 10 cột mốc (M1–M10) phân định rõ điểm đóng băng Bài toán 1 (M5) và Bài toán 2 (M6).<br>- **Dynamic Risk Register:** 10 rủi ro kỹ thuật chiều sâu (`RR-01` $\rightarrow$ `RR-10`) được phân bổ cân đối cho cả 5 thành viên theo đúng commit thực tế, có chiến lược *Avoid / Mitigate / Transfer / Accept* cụ thể và tiến hóa rõ rệt giữa tuần 6 và tuần 11. | **9.5 / 10** | **2.85 / 3.00** |
+| **0. Cổng xác thực dự án (`Project Authenticity Gate` — real repo/deliverable, real management event handled)** | **Pass / Fail Gate**<br>*(Khống chế tối đa 5/10 nếu không đạt)* | **ĐẠT TUYỆT ĐỐI (PASS):**<br>- **Real Deliverable:** Hệ thống Full-stack Clean Architecture (SOLID-DIP) hoạt động hoàn chỉnh gồm Backend FastAPI + 7 bảng SQLAlchemy 2.x (SQLite WAL & Neon PostgreSQL) + Remote Model Worker (`ticket-triage-be/`) và Frontend Storefront + Auth RBAC + Admin React 18 (`ticket-triage-fe/`).<br>- **Real Management Events:** Xử lý 2 đợt rà soát lỗi kỹ thuật thực tế (#1–#8 và #9–#14), 12 rủi ro (`RR-01` $\rightarrow$ `RR-12`) cùng 5 yêu cầu thay đổi phạm vi (`CR-01` $\rightarrow$ `CR-05`). | **PASS** | **Mở khóa 100% thang điểm** |
+| **1. Tính đầy đủ & khả thi của kế hoạch (`Plan completeness & feasibility`: WBS, schedule, risk)** | **30%** | - **WBS chuẩn PMI:** 8 nhóm, 38 Work Packages phủ 100% phạm vi, ước lượng 152 SP hợp lý cho nhóm 5 người trong 15 tuần.<br>- **Schedule & Milestones:** 10 cột mốc (M1–M10) phân định rõ điểm đóng băng Bài toán 1 (M5) và Bài toán 2 (M6).<br>- **Dynamic Risk Register:** 12 rủi ro kỹ thuật chiều sâu (`RR-01` $\rightarrow$ `RR-12`) được phân bổ cân đối cho cả 5 thành viên theo đúng commit thực tế, có chiến lược *Avoid / Mitigate / Transfer / Accept* cụ thể và tiến hóa qua Week 6, Week 11 & Deploy. | **9.5 / 10** | **2.85 / 3.00** |
 | **2. Sự phù hợp của phương pháp luận (`Methodology fit`: Agile / Hybrid, justified)** | **20%** | - Áp dụng **Agile kết hợp Contract-First Iterative Development** cực kỳ phù hợp với bài toán tích hợp AI.<br>- Đóng băng dataclass `AbsaResult` (`base.py`) và xây dựng `MockSentimentModel` tất định (MD5 seed) giúp tách rời hoàn toàn rủi ro huấn luyện GPU Colab khỏi tiến độ xây dựng Priority Engine, SQLite và React UI. | **9.5 / 10** | **1.90 / 2.00** |
 | **3. Bằng chứng thực thi thực tế (`Real execution evidence`: commit/board history, burndown, CI/CD, tests)** | **30%** | - **Lịch sử Git & PR minh bạch của cả 5 thành viên:** Tuân thủ Conventional Commits, phân nhánh `feat/*`, `fix/*`, `docs/*`, tích hợp cả GitHub Actions CI (`ci.yml`) và AI Reviewer (`ai-review.yml`).<br>- **Kiểm thử hồi quy thực chất:** Toàn bộ bộ kiểm thử pytest (bao gồm `test_regression_issues.py` khóa chặt các lỗi ca biên thực tế) và vitest đều vượt qua 100%. | **9.0 / 10** | **2.70 / 3.00** |
 | **4. Thuyết trình, Live Demo & phản biện Q&A (`Presentation, Live Demo & Defense Q&A`)** | **20%** | - Bộ 15 slide cấu trúc mạch lạc, kết nối chặt chẽ giữa quản trị dự án và kiến trúc kỹ thuật.<br>- Kịch bản **Live Demo 5 phút** chạy trực tiếp trên `InboxPage`, `TesterPage` (5 kịch bản mẫu + ca biên phủ định & ngoại ngữ, hiệu ứng chống nháy `MIN_SKELETON_MS` và `useCountUp`) và `AnalyticsPage`.<br>- Chuẩn bị sẵn bộ câu hỏi phản biện chuyên sâu về cả PM, Backend/AI lẫn Frontend UI/UX. | **9.5 / 10** | **1.90 / 2.00** |
@@ -80,20 +80,20 @@ Theo quy định của học phần, mỗi cột mốc tuần là một cổng k
     1. **Bài toán 1 (ABSA NLI):** Nhận diện 5 khía cạnh CSKH chuẩn, đạt $F_1\text{-macro} \ge 0.78$ trước tuần 9 (M5).
     2. **Bài toán 2 (Priority & Queue):** Công thức *Worst-Aspect-Wins* + `heapq` FIFO tie-break, đạt độ đồng thuận $\ge 80\%$ với nhãn thủ công trước tuần 11 (M6).
     3. **Kỷ luật kỹ thuật:** 100% Conventional Commits, GitHub Actions CI + AI Code Review trên mọi PR.
-    4. **Sản phẩm tích hợp:** Full-stack FastAPI + SQLite + React 18 SPA sẵn sàng demo trực tiếp tại tuần 15 (M10).
+    4. **Sản phẩm tích hợp:** Full-stack FastAPI (Clean Architecture SOLID-DIP) + SQLite/Neon PostgreSQL + React 18 SPA (Storefront + Admin RBAC) sẵn sàng demo trực tiếp tại tuần 15 (M10).
 
 ---
 
 ### SLIDE 3: Kiến trúc hệ thống & phân tách 2 bài toán độc lập (System Architecture)
-* **Tiêu đề slide:** Kiến trúc phân tách 2 bài toán & luồng xử lý toàn trình (End-to-End Pipeline)
+* **Tiêu đề slide:** Kiến trúc phân tách 2 bài toán, Clean Architecture (SOLID-DIP) & luồng xử lý toàn trình
 * **Nội dung chính trên slide:**
-  - **Sơ đồ luồng 6 bước (`pipeline.py`):**
-    1. `Ingest (Pydantic v2)` $\rightarrow$ Chặn chuỗi rỗng, HTML rác, giới hạn `[3, 5000]` ký tự.
+  - **Sơ đồ luồng 6 bước (`TriageService` & `ReviewService`):**
+    1. `Ingest & Auth (JWT RBAC + Pydantic v2)` $\rightarrow$ Tiếp nhận đánh giá từ Storefront (`/products/:slug`) hoặc `/tickets` (Admin); chặn chuỗi rỗng, HTML rác, giới hạn `[3, 5000]` ký tự.
     2. `Module 1: Preprocessing` $\rightarrow$ `normalizer.py` (NFC, ẩn PII, giữ CAPS/`!!!`) + `lang_validator.py` (cổng chặn ngoại ngữ $\rightarrow$ điểm sàn `50.0`) + `keyword_prefilter.py` (lọc ứng viên khía cạnh).
-    3. `Bài toán 1: ABSA Subsystem` $\rightarrow$ `ZeroShotNliModel` (`distilbart-mnli` / `deberta-v3`) hoặc `MockSentimentModel` $\rightarrow$ xuất dataclass đóng băng **`AbsaResult`**.
+    3. `Bài toán 1: ABSA Subsystem` $\rightarrow$ `ZeroShotNliModel` (`deberta-v3` / `distilbart-mnli`), `HttpSentimentModel` (`MODEL_NAME=remote` gọi `model_worker` qua Cloudflare Tunnel), hoặc `MockSentimentModel` $\rightarrow$ xuất dataclass đóng băng **`AbsaResult`**.
     4. `Bài toán 2: Priority Engine` $\rightarrow$ Công thức *Worst-Aspect-Wins* $\rightarrow$ xuất **`PriorityBreakdown`** (`0–100`, `CRITICAL / MEDIUM / LOW`, `reasons`).
-    5. `Storage & Queue` $\rightarrow$ Ghi đơn giao dịch (Single Atomic Transaction) vào **SQLite (WAL mode)** + đẩy vào **Max-Heap (`heapq`)**.
-    6. `React 18 SPA Dashboard` $\rightarrow$ Hộp thư ưu tiên (`/`), Live Tester (`/tester`), Thống kê (`/analytics`).
+    5. `Storage & Queue (7 bảng ORM)` $\rightarrow$ Ghi đơn giao dịch vào **SQLite WAL / Neon PostgreSQL** + đẩy vào **Max-Heap (`heapq`)**.
+    6. `React 18 SPA Portal` $\rightarrow$ **Storefront** (`/`, `/products/:slug` với `satisfaction_rate` & Top `#1·#2·#3` Bayesian) + **Auth** (`/login`) + **Admin Portal** (`/admin`, `/admin/tester`, `/admin/analytics`).
 
 ---
 
@@ -198,34 +198,34 @@ Theo quy định của học phần, mỗi cột mốc tuần là một cổng k
     - **`RR-05` & `RR-06` (Bẫy phủ định `_is_negated`, lệch 7h GMT+7 & `heapq`):** Câu *"I did not receive my refund"* bị mất điểm khẩn cấp; vé `resolved` kẹt trong `heapq` $\rightarrow$ Xử lý bởi `@vietphap035` & `@lupinname`.
   - **Sự tiến hóa trạng thái tại tuần 11 (Week 11 Update #2):**
     - **Đóng thành công 8 rủi ro (`RR-01` $\rightarrow$ `RR-08` $\rightarrow$ `Resolved / Closed`):** Bao gồm cả 2 rủi ro trên Frontend React SPA là `RR-07` (quá tải thông tin bảng Inbox) và `RR-08` (nháy giao diện Live Tester & xung đột `package-lock.json` trên CI) được xử lý tại PR `#30` & Commit `5f995c4`.
-    - **Kiểm soát và xử lý 2 rủi ro đồng bộ ở đợt 2 (`RR-09, RR-10` — `docs/Issue-second.md`).**
+    - **Kiểm soát và xử lý rủi ro đồng bộ & hạ tầng triển khai (`RR-09` $\rightarrow$ `RR-12`: YAML/OpenAPI, Neon Postgres & Remote DeBERTa Worker `render.yaml`).**
 
 ---
 
-### SLIDE 11: Quản trị thay đổi hành vi, tái thiết kế giao diện React SPA & đảm bảo chất lượng (Change Management & UI/QA)
-* **Tiêu đề slide:** Xử lý 3 thay đổi phạm vi (`CR-01` $\rightarrow$ `CR-03`), nâng cấp React SPA & kiểm thử hồi quy
+### SLIDE 11: Quản trị thay đổi, tái thiết kế giao diện React SPA & triển khai Cloud \$0/tháng
+* **Tiêu đề slide:** Xử lý 5 thay đổi (`CR-01` $\rightarrow$ `CR-05`), nâng cấp Storefront + Admin SPA & kiểm thử hồi quy
 * **Nội dung chính trên slide:**
-  - **3 yêu cầu thay đổi phạm vi (Change Requests) đã xử lý:**
+  - **5 yêu cầu thay đổi phạm vi/kiến trúc (Change Requests) đã xử lý:**
     1. **`CR-01` (English-only Boundary — PR `#11`):** Loại bỏ dịch máy tiếng Việt, thay bằng cổng `lang_validator.py` gắn cờ `needs_manual_review = True` và điểm sàn `50.0`.
     2. **`CR-02` (Tối ưu NLI 3 lớp & thang điểm 100 — PR `#28`):** Loại bỏ nhãn thứ 4 `not_mentioned`; chuẩn hóa thang `[0, 100]` với 3 cấp (`CRITICAL` $\ge 70$, `MEDIUM` $30-69$, `LOW` $< 30$).
-    3. **`CR-03` (Tái thiết kế giao diện sang React 18 SPA — PR `#30` & Commit `5f995c4`):**
-       - Cập nhật đồng bộ các thành phần trên `ticket-triage-fe/` (`InboxPage`, `TicketTable`, `PriorityBreakdown`, `StatusSelect`, `PriorityBadge`, `TesterPage`, `index.css`).
-       - Áp dụng bảng màu *Pastel Teal & Severity Highlights*, thanh phân bố khía cạnh trực tiếp trên Inbox, cơ chế chống nháy `MIN_SKELETON_MS = 450ms`, hiệu ứng đếm `useCountUp`, hỗ trợ `prefers-reduced-motion` và xóa `package-lock.json` bảo vệ luồng CI `pnpm`.
-  - **Bộ kiểm thử hồi quy (`ticket-triage-be/tests/` & `vitest`):**
-    - **100% Pytest Cases PASSED** (bao gồm bộ bài test hồi quy tại `test_regression_issues.py`) + **3/3 Vitest PASSED** + `tsc --noEmit` & `eslint` sạch 100%.
+    3. **`CR-03` (Tái thiết kế giao diện sang React 18 SPA — PR `#30` & `5f995c4`):** Chuyển hoàn toàn từ Streamlit sang `ticket-triage-fe/` (*Pastel Teal & Severity Highlights*, chống nháy `MIN_SKELETON_MS`, xóa `package-lock.json`).
+    4. **`CR-04` (Clean Architecture SOLID-DIP, Storefront & JWT RBAC):** Bổ sung Storefront 8 sản phẩm + 82 đánh giá M-ABSA (100% AI ABSA Top `#1·#2·#3` Bayesian) và phân quyền `customer` / `admin`.
+    5. **`CR-05` (Triển khai Hybrid Cloud \$0/tháng):** Vercel (FE) + Render Free (`MODEL_NAME=remote` ~81 MB RAM) + Neon PostgreSQL + Local DeBERTa `model_worker` qua Cloudflare Tunnel.
+  - **Bộ kiểm thử tự động (`ticket-triage-be/tests/` & `vitest`):**
+    - **`88/88` Pytest PASSED** (gồm regression, DIP, Storefront RBAC, Bayesian insights, M-ABSA seed & remote inference) + **`32/32` Vitest PASSED (7 files)** + `ruff`, `tsc --noEmit` & `eslint` sạch 100%.
 
 ---
 
 ### SLIDE 12: Trình diễn trực tiếp hệ thống (LIVE DEMO — 5 phút)
-* **Tiêu đề slide:** Kịch bản Live Demo toàn trình: Từ phân tích thời gian thực đến điều phối hàng đợi
+* **Tiêu đề slide:** Kịch bản Live Demo toàn trình: Từ Storefront đánh giá tới Admin điều phối & AI DeBERTa
 * **Nội dung chính trên slide:**
-  - **Môi trường trình diễn:** Backend FastAPI + Frontend React SPA.
+  - **Môi trường trình diễn:** Storefront + Admin Portal (React SPA — Local hoặc Vercel) $\rightarrow$ FastAPI (Local hoặc Render) $\rightarrow$ **Neon PostgreSQL** & **DeBERTa-v3 NLI**.
   - **5 kịch bản demo trực tiếp trước hội đồng:**
-    1. **Khám phá hộp thư ưu tiên (`/` - InboxPage):** Quan sát 4 thẻ KPI, thanh phân bố khía cạnh, danh sách vé tự động sắp xếp giảm dần theo `priority_score`, bấm vào vé P0 để mở bảng giải trình toán học `PriorityBreakdown`.
-    2. **Thử nghiệm ca khẩn cấp (`/tester` - Live Tester):** Bấm mẫu *"Bị trừ tiền hai lần"* (`"I was charged twice... dispute the chargeback with my bank!"`) $\rightarrow$ Xem hiệu ứng skeleton 450ms & `useCountUp`, điểm số `CRITICAL`, chip `refund_payment` tiêu cực và lý do cộng điểm từ khóa câu kết.
-    3. **Kiểm chứng bẫy phủ định (Regression Verification):** Nhập trực tiếp *"I did not receive my refund yet"* vs *"This request is not urgent"* để chứng minh hệ thống phân biệt chính xác từ khóa sự cố và từ khóa hạ nhiệt.
-    4. **Kiểm chứng cổng chặn ngoại ngữ (`lang_validator`):** Bấm mẫu tiếng Việt *"Tôi muốn yêu cầu hỗ trợ đổi trả..."* $\rightarrow$ Hệ thống lập tức gắn cờ `Cần duyệt thủ công`, điểm sàn `50.0` (`MEDIUM`).
-    5. **Điều phối trạng thái & thống kê (`/analytics`):** Chuyển trạng thái vé từ `Mới` $\rightarrow$ `Đã phân công` $\rightarrow$ `Đang xử lý` $\rightarrow$ `Đã giải quyết` và kiểm tra biểu đồ Recharts cập nhật tức thì.
+    1. **Khám phá Cửa hàng Storefront (`/`, `/products/aerophone-pro-256`):** Xem 8 sản phẩm M-ABSA, tỷ lệ hài lòng tổng thể (`satisfaction_rate`), xếp hạng **Top `#1 · #2 · #3`** khía cạnh Bayesian và danh sách bình luận gắn chip khía cạnh/cảm xúc.
+    2. **Gửi đánh giá khách hàng (`/login` $\rightarrow$ `customer@triage.shop`):** Viết phản hồi sự cố khẩn cấp trên trang sản phẩm $\rightarrow$ Storefront hiển thị thông báo cảm ơn gọn nhẹ, đồng thời ngầm tạo Ticket `CRITICAL` đẩy lên hàng đợi Admin.
+    3. **Quản trị Hộp thư ưu tiên (`/login` $\rightarrow$ `admin@triage.shop` $\rightarrow$ `/admin`):** Quan sát ticket vừa gửi nổi lên đầu bảng kèm badge sản phẩm/tác giả; mở modal `PriorityBreakdown` xem chi tiết công thức điểm & chứng cứ ABTE.
+    4. **Kiểm thử trực tiếp (`/admin/tester`):** Thử bẫy phủ định (*"I did not receive my refund yet"* vs *"This request is not urgent"*) và mẫu tiếng Việt (*"Tôi muốn yêu cầu hỗ trợ..."* $\rightarrow$ cờ `Cần duyệt thủ công`, điểm sàn `50.0`).
+    5. **Điều phối trạng thái & thống kê (`/admin/analytics`):** Chuyển trạng thái theo FSM (`new` $\rightarrow$ `assigned` $\rightarrow$ `in_progress` $\rightarrow$ `resolved`) và xem biểu đồ Recharts cập nhật tức thì.
 
 ---
 
@@ -248,9 +248,9 @@ Theo quy định của học phần, mỗi cột mốc tuần là một cổng k
 * **Tiêu đề slide:** Đối chiếu kết quả đạt được với tiêu chí chấm điểm bảo vệ tuần 15
 * **Nội dung chính trên slide:**
   - **Project Authenticity Gate:** **PASS** (Kho mã nguồn thật, sản phẩm chạy thật, xử lý sự cố kỹ thuật & thay đổi phạm vi thật).
-  - **Plan Completeness & Feasibility (30%):** **9.5 / 10** — Charter v3.0, WBS 38 gói công việc (152 SP), Dynamic Risk Register 10 rủi ro cân đối 5 thành viên qua 2 đợt cập nhật.
-  - **Methodology Fit (20%):** **9.5 / 10** — Agile + Contract-First (`AbsaResult` + `MockSentimentModel`) giải quyết triệt để nút thắt chờ GPU.
-  - **Real Execution Evidence (30%):** **9.0 / 10** — Lịch sử commit/PR đầy đủ, CI + AI Reviewer, 100% bài test pytest + vitest vượt qua, trung thực ghi nhận cả các điểm rà soát đợt 2 (`Issue-second.md`).
+  - **Plan Completeness & Feasibility (30%):** **9.5 / 10** — Charter v4.0, WBS 38 gói công việc (152 SP), Dynamic Risk Register 12 rủi ro cân đối 5 thành viên.
+  - **Methodology Fit (20%):** **9.5 / 10** — Agile + Contract-First (`AbsaResult` + Clean Architecture SOLID-DIP) giải quyết triệt để nút thắt chờ GPU và giới hạn RAM Cloud.
+  - **Real Execution Evidence (30%):** **9.0 / 10** — Lịch sử commit/PR đầy đủ, CI + AI Reviewer, **88 Pytest + 32 Vitest** + live E2E Neon/Worker vượt qua, trung thực ghi nhận mọi đợt rà soát.
   - **Presentation, Live Demo & Q&A (20%):** **9.5 / 10** — Demo trực tiếp toàn trình mượt mà.
   - **Tổng điểm tự đánh giá đề xuất:** **9.35 / 10.0**.
 
