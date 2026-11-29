@@ -1,0 +1,11 @@
+{
+  "name": "sentiment-driven-ticket-triage-system",
+  "private": true,
+  "scripts": {
+    "build": "pnpm --dir ticket-triage-fe run build"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11"
+  }
+}

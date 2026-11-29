@@ -308,3 +308,24 @@ class ReviewCreateResponse(BaseModel):
 
 class ImageUploadResponse(BaseModel):
     image_url: str
+
+
+# ==============================================================================
+# Remote AI Model Worker Schemas (/api/v1/infer)
+# ==============================================================================
+class InferRequestIn(BaseModel):
+    text: str = Field(..., min_length=1, max_length=6000)
+    candidates: list[str] | None = None
+
+
+class InferSentimentOut(BaseModel):
+    label: Literal["negative", "neutral", "positive"]
+    confidence: float
+
+
+class InferResponseOut(BaseModel):
+    overall: InferSentimentOut
+    aspects: list[AspectOut] = []
+    semantic_urgency_level: Literal["critical", "high", "normal"] | None = None
+    semantic_urgency_confidence: float = 0.0
+    is_mock: bool = False
