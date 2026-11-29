@@ -4,8 +4,8 @@
 **Mã dự án:** `TICKET-TRIAGE-01` | **Học phần:** Quản trị dự án phần mềm  
 **Giảng viên hướng dẫn:** *Nguyễn Thanh Tuấn*  
 **Nhóm thực hiện:** *DogTowFaces*  
-**Phiên bản tài liệu:** Version 3.0   
-**Ngày cập nhật:** 19/10/2026 (Đồng bộ: English-only, ABSA Zero-shot NLI, Phân tách 2 bài toán độc lập)  
+**Phiên bản tài liệu:** Version 4.0   
+**Ngày cập nhật:** 30/11/2026 (Đồng bộ: Clean Architecture SOLID-DIP, Storefront AI ABSA + JWT RBAC, Neon PostgreSQL & Remote Model Worker)  
 **Tình trạng:** Tài liệu thiết kế kỹ thuật chính thức 
 
 ---
@@ -22,7 +22,7 @@ Cơ chế tiếp nhận và giải quyết truyền thống vận hành theo ngu
 ### 1.2. Giải pháp đề xuất & Triết lý thiết kế
 Dự án xây dựng hệ thống tự động tiếp nhận, phân tích khía cạnh cảm xúc và định tuyến thứ tự xử lý ticket CSKH tiếng Anh theo thời gian thực. Hệ thống được tổ chức phân tách thành **2 bài toán kỹ thuật độc lập**:
 1. **Bài toán 1 — Phân tích khía cạnh cảm xúc (ABSA Subsystem):** Ứng dụng mô hình học sâu suy luận ngôn ngữ tự nhiên **Zero-shot NLI** để trích xuất đa khía cạnh nghiệp vụ (`Customer Service`, `Shipping`, `Product Quality`, `Refund/Payment`, `General`) và trạng thái cảm xúc tương ứng (`positive`, `negative`, `neutral`) cùng độ tin cậy.
-2. **Bài toán 2 — Chấm điểm ưu tiên & Hàng đợi định tuyến (Priority Triage & Queue Subsystem):** Áp dụng công thức tính điểm ưu tiên **Rule-based toán học minh bạch**, hoạt động theo nguyên lý *khía cạnh tiêu cực nghiêm trọng nhất quyết định điểm nền (worst-aspect-wins)*, kết hợp trọng số từ khóa khẩn cấp và cường độ cú pháp câu; sắp xếp tự động qua cấu trúc hàng đợi `heapq`, lưu trữ bền vững trên SQLite và trực quan hóa trên Dashboard.
+2. **Bài toán 2 — Chấm điểm ưu tiên & Hàng đợi định tuyến (Priority Triage & Queue Subsystem):** Áp dụng công thức tính điểm ưu tiên **Rule-based toán học minh bạch**, hoạt động theo nguyên lý *khía cạnh tiêu cực nghiêm trọng nhất quyết định điểm nền (worst-aspect-wins)*, kết hợp trọng số từ khóa khẩn cấp và cường độ cú pháp câu; sắp xếp tự động qua cấu trúc hàng đợi `heapq`, lưu trữ bền vững trên **SQLite WAL / Neon PostgreSQL** và trực quan hóa trên **React 18 SPA (Storefront + Admin Portal)**.
 
 > [!IMPORTANT]
 > **Triết lý cốt lõi của hệ thống:**
@@ -44,14 +44,14 @@ flowchart TD
     B -->|Tiếng Anh hợp lệ| C[Bài toán 1: ABSA Subsystem\nZero-shot NLI: distilbart-mnli / deberta-v3]
     
     C -->|AbsaResult: aspects + overall sentiment| D[Bài toán 2: Rule-based Priority Engine\nWorst-Aspect-Wins + Urgency + Intensity]
-    B1 --> F[Lưu trữ CSDL SQLite\nBảng tickets & ticket_aspects]
+    B1 --> F[Lưu trữ CSDL SQLite / Neon PostgreSQL\n7 bảng ORM SQLAlchemy 2.x]
     
     D -->|PriorityBreakdown: score 0-100, level, reasons| E[Hàng đợi ưu tiên In-memory\nheapq Priority Queue max-heap]
     
     E --> F
-    F --> G[FastAPI Backend REST Endpoints\nPOST /tickets, GET /tickets/queue, PATCH /status]
+    F --> G[FastAPI Backend REST Endpoints\nauth, store, tickets, stats, meta, health, infer]
     
-    G --> H[Dashboard Điều phối trực quan\nTriage Inbox + Aspect Analytics + Live Tester]
+    G --> H[React 18 SPA Portal\nStorefront + Auth RBAC + Admin Inbox/Tester/Analytics]
 ```
 
 ### 2.2. Nguyên tắc phân tách và Hợp đồng giao tiếp (API Contract)
@@ -256,10 +256,18 @@ stateDiagram-v2
 Phụ trách chính: **Lê Công Quốc Mỹ (Tech Lead)** | Hỗ trợ CRUD: **Nguyễn Viết Pháp**  
 Các gói công việc WBS liên quan: `WBS 1.6.1`, `1.6.2`, `1.8.1`.
 
-### 6.1. Lược đồ cơ sở dữ liệu quan hệ (SQLite + SQLAlchemy 2.0 ORM)
+### 6.1. Lược đồ cơ sở dữ liệu quan hệ (SQLite WAL & Neon PostgreSQL — SQLAlchemy 2.x ORM)
+
+Hệ thống hỗ trợ chạy linh hoạt trên **SQLite (WAL mode)** ở máy cá nhân hoặc **Neon PostgreSQL** trên Cloud (`psycopg2-binary`, `pool_pre_ping=True`, `pool_recycle=300`, tách kết nối direct unpooled cho bước `init_db()`) với **7 bảng quan hệ**:
+- Nhóm **Storefront & Auth**: `users` (`customer`/`admin`), `categories`, `products`, `product_reviews`, `product_review_aspects`.
+- Nhóm **Triage & Priority**: `tickets` (bổ sung provenance `source`, `product_id`, `product_name`, `product_slug`, `user_id`, `author_name`) và `ticket_aspects`.
 
 ```mermaid
 erDiagram
+    CATEGORIES ||--o{ PRODUCTS : groups
+    PRODUCTS ||--o{ PRODUCT_REVIEWS : receives
+    USERS ||--o{ PRODUCT_REVIEWS : writes
+    PRODUCT_REVIEWS ||--o{ PRODUCT_REVIEW_ASPECTS : contains
     TICKETS ||--o{ TICKET_ASPECTS : contains
     
     TICKETS {
@@ -275,10 +283,15 @@ erDiagram
         json priority_breakdown "Chi tiết các thành phần điểm"
         string status "new / assigned / in_progress / resolved"
         string assigned_to "Email/Tên nhân viên CSKH phụ trách"
+        string source "direct_api / storefront_review"
+        integer product_id "Liên kết ngữ cảnh sản phẩm"
+        string product_name "Tên sản phẩm đính kèm"
+        string product_slug "Slug sản phẩm"
+        string author_name "Tên khách hàng gửi đánh giá"
         boolean needs_manual_review "Cờ yêu cầu xem xét thủ công"
         boolean low_confidence "Cờ độ tin cậy thấp (< 0.50)"
-        datetime created_at "Thời điểm tạo"
-        datetime updated_at "Thời điểm cập nhật cuối"
+        datetime created_at "Thời điểm tạo (UTC)"
+        datetime updated_at "Thời điểm cập nhật cuối (UTC)"
     }
 
     TICKET_ASPECTS {
@@ -293,29 +306,35 @@ erDiagram
 
 - Mọi thao tác ghi nhận một ticket cùng toàn bộ các khía cạnh liên quan (`ticket_aspects`) đều được thực thi trong **duy nhất một Database Transaction** đảm bảo tính toàn vẹn (ACID).
 
-### 6.2. Danh mục RESTful API Endpoints (FastAPI Core Pipeline)
+### 6.2. Danh mục RESTful API Endpoints (FastAPI Core & Storefront)
 
-| Phương thức | Đường dẫn API | Mục đích & Nghiệp vụ | Mã HTTP |
+| Nhóm / Phương thức | Đường dẫn API | Mục đích & Nghiệp vụ | Phân quyền |
 | :---: | :--- | :--- | :---: |
-| `POST` | `/api/v1/tickets` | Tiếp nhận ticket thô, chạy toàn trình (Preprocess → ABSA → Priority Engine), lưu SQLite, đẩy vào Heap. | `201 Created` |
-| `POST` | `/api/v1/tickets/triage` | Phân tích thử nghiệm một đoạn văn bản (dry-run / Tester UI) mà không lưu xuống CSDL. | `200 OK` |
-| `GET` | `/api/v1/tickets` | Lấy danh sách ticket từ CSDL sắp xếp theo thứ tự ưu tiên giảm dần; hỗ trợ lọc `status`, `aspect`, `sentiment` và phân trang. | `200 OK` |
-| `GET` | `/api/v1/tickets/queue` | Truy vấn danh sách ticket theo đúng thứ tự hàng đợi ưu tiên (`PriorityQueue`) đang mở. | `200 OK` |
-| `GET` | `/api/v1/tickets/{id}` | Lấy thông tin chi tiết một ticket kèm danh sách `aspects` và bản giải trình `priority_breakdown`. | `200 OK` |
-| `PATCH` | `/api/v1/tickets/{id}/status` | Cập nhật trạng thái vòng đời (`status`) và người phụ trách (`assigned_to`) theo luật FSM. | `200 OK` |
-| `GET` | `/api/v1/meta/aspects` | Lấy danh mục chuẩn các khía cạnh CSKH từ `configs/aspects.yaml`. | `200 OK` |
-| `GET` | `/api/v1/stats/overview` | Thống kê phân bố cảm xúc, số lượng ticket theo trạng thái và tỷ lệ phân cấp ưu tiên phục vụ Dashboard. | `200 OK` |
-| `GET` | `/api/v1/stats/aspects` | Thống kê chi tiết ma trận Khía cạnh × Cảm xúc (`positive` / `neutral` / `negative`) cho biểu đồ Stacked Bar. | `200 OK` |
-| `GET` | `/api/v1/health` | Kiểm tra tình trạng hoạt động (Healthcheck) của API, kết nối CSDL và trạng thái nạp mô hình AI (`model_loaded`, `is_mock`). | `200 OK` |
+| `POST` | `/api/v1/auth/register`, `/login`, `GET /me` | Đăng ký khách hàng, đăng nhập cấp JWT HS256 & kiểm tra hồ sơ người dùng. | Public / Bearer |
+| `GET` | `/api/v1/store/categories`, `/products`, `/products/{slug}` | Danh mục & chi tiết sản phẩm, tỷ lệ hài lòng và **Top `#1 · #2 · #3`** khía cạnh Bayesian từ AI ABSA. | Public |
+| `POST` | `/api/v1/store/products/{slug}/reviews` | Khách hàng gửi bình luận $\rightarrow$ điều phối qua `TriageGatewayPort` $\rightarrow$ tạo Review + Ticket. | Customer / Admin |
+| `POST` | `/api/v1/store/uploads/image` | Upload ảnh sản phẩm qua `ImageStoragePort` (Cloudinary hoặc Local fallback). | Admin |
+| `POST` | `/api/v1/tickets`, `/tickets/triage` | Tiếp nhận & phân tích ticket (`POST /tickets`) hoặc thử nghiệm dry-run (`/tickets/triage`). | Admin |
+| `GET` | `/api/v1/tickets`, `/tickets/queue`, `/tickets/{id}` | Danh sách vé theo độ ưu tiên, hàng đợi mở và chi tiết kèm `priority_breakdown`. | Admin |
+| `PATCH` | `/api/v1/tickets/{id}/status` | Cập nhật trạng thái vòng đời (`status`) và người phụ trách (`assigned_to`) theo luật FSM. | Admin |
+| `GET` | `/api/v1/meta/aspects` | Lấy danh mục chuẩn các khía cạnh CSKH từ `configs/aspects.yaml`. | Public |
+| `GET` | `/api/v1/stats/overview`, `/stats/aspects` | Thống kê tổng quan & ma trận Khía cạnh × Cảm xúc phục vụ Admin Dashboard. | Admin |
+| `GET` | `/api/v1/health` | Kiểm tra tình trạng API, chế độ gateway và trạng thái nạp mô hình AI (`model_loaded`, `is_mock`). | Public |
+| `POST` | `/api/v1/infer` | Endpoint suy luận ABSA cho Standalone Model Worker (`model_worker:app`), dùng khi Cloud BE chạy `MODEL_NAME=remote`. | `X-Infer-Key` / Admin |
 
 ---
 
-## 7. GIAO DIỆN ĐIỀU PHỐI TRỰC QUAN (DASHBOARD SUBSYSTEM)
+## 7. GIAO DIỆN STOREFRONT & CỔNG QUẢN TRỊ (REACT 18 SPA)
 
-Phụ trách chính: **Nguyễn Viết Pháp (Lead Dev Priority & UI)**  
+Phụ trách chính: **Nguyễn Viết Pháp & Nguyễn Phương Thảo**  
 Các gói công việc WBS liên quan: `WBS 1.7.1`, `1.7.2`, `1.7.3`, `1.7.4`.
 
-Dashboard được tổ chức thành 3 khung nhìn tương tác chính phục vụ các vai trò vận hành khác nhau:
+Giao diện React 18 + Vite + TypeScript tách bạch 2 không gian trải nghiệm:
+
+### 7.0. Cửa hàng Storefront (`/`, `/products/:slug`) & Xác thực (`/login`)
+- **Trang chủ Cửa hàng (`StorefrontPage`) & Chi tiết sản phẩm (`ProductDetailPage`):** Trình bày 8 sản phẩm từ dữ liệu M-ABSA; đánh giá 100% bằng AI ABSA qua tỷ lệ hài lòng tổng thể (`satisfaction_rate`) và xếp hạng **Top `#1 · #2 · #3` khía cạnh Bayesian** (`aspect_insights.py`).
+- **Luồng viết đánh giá gọn nhẹ:** Khách hàng đã đăng nhập (`/login`) gửi bình luận $\rightarrow$ Storefront chỉ hiển thị thông báo cảm ơn dịu và gắn các chip khía cạnh/cảm xúc nhẹ trên thẻ bình luận (ẩn `ticket_id`, `priority_level` và cờ duyệt tay khỏi giao diện cửa hàng).
+- **Phân quyền RBAC (`/login`, `AdminAccessDeniedPage`):** Tài khoản `customer` bị chặn truy cập `/admin/*`; chỉ tài khoản `admin` mới vào được 3 màn hình quản trị bên dưới.
 
 ### 7.1. Hộp thư ưu tiên (Triage Inbox View - WBS 1.7.1)
 - Hiển thị danh sách ticket xếp theo `priority_score` giảm dần từ cao xuống thấp, hỗ trợ phân trang từ server (`offset` / `limit = 50`).
@@ -389,8 +408,8 @@ Theo quy chuẩn nghiệm thu trong Project Charter và WBS v3.0:
 ### 10.1. Ràng buộc kỹ thuật & Ranh giới ngoài phạm vi (Out-of-Scope)
 - **Ranh giới ngôn ngữ (English-only):** Hệ thống chỉ phân tích và định tuyến phản hồi viết bằng tiếng Anh. Không xây dựng hay tích hợp module dịch máy (`opus-mt-vi-en`) hay mô hình đa ngôn ngữ để đảm bảo độ chính xác ngữ nghĩa và tối ưu tài nguyên.
 - **Ranh giới chấm điểm (Rule-based strictly):** Tuyệt đối không dùng mô hình Machine Learning / Deep Learning hộp đen để trực tiếp dự đoán điểm số ưu tiên nhằm bảo đảm tính minh bạch, có thể giải trình và kiểm toán được.
-- **Hạ tầng cục bộ ($0 budget):** Triển khai cục bộ bằng Docker Compose, CSDL SQLite; không sử dụng các dịch vụ đám mây trả phí hoặc các hệ thống hàng đợi phân tán phức tạp (Kafka, Celery, Redis).
-- **Không phân quyền người dùng phức tạp (RBAC):** Không triển khai hệ thống xác thực đăng nhập đa cấp; tập trung tối đa nguồn lực vào năng lực xử lý nghiệp vụ của 2 bài toán.
+- **Hạ tầng ngân sách \$0/tháng:** Hỗ trợ chạy cục bộ bằng Docker Compose (`docker.yaml`, `docker-compose.prod.yml`) lẫn triển khai Cloud \$0/tháng (**Vercel** FE + **Render Free** BE ~81 MB RAM + **Neon PostgreSQL** + **Local DeBERTa Worker** qua Cloudflare Tunnel), không dùng dịch vụ trả phí hay message broker nặng (Kafka, Celery, Redis).
+- **Xác thực & phân quyền tinh gọn (Stateless JWT RBAC):** Tách 2 vai trò `customer` (Storefront review) và `admin` (Admin Triage Portal), không phụ thuộc hệ thống IAM/RBAC doanh nghiệp cồng kềnh.
 
 ### 10.2. Ma trận rủi ro kỹ thuật & Biện pháp giảm thiểu
 
@@ -412,7 +431,7 @@ Dự án được phân bổ công việc chặt chẽ giữa 5 thành viên nh�
 | **1** | **Võ Tấn Đức** | **Project Lead / PM** | Lập kế hoạch, quản lý tiến độ, duy trì GitHub Projects & Issues, kiểm soát rủi ro và thay đổi phạm vi, báo cáo GVHD. | WBS 1.1.1, 1.1.2, 1.1.3, 1.1.4, 1.1.5 |
 | **2** | **Lê Công Quốc Mỹ** | **Technical Lead** | Thiết kế kiến trúc tổng thể 2 bài toán, bộ tiền xử lý & kiểm soát ngôn ngữ, lược đồ SQLite ORM, thiết kế và triển khai FastAPI backend. | WBS 1.2.1, 1.3.1, 1.3.2, 1.3.4, 1.6.1, 1.8.1 |
 | **3** | **Nguyễn Văn Lê Duy** | **Lead Dev - Bài toán 1 (ABSA)** | Xây dựng pipeline mô hình Zero-shot NLI, cấu hình khía cạnh CSKH, bộ lọc từ khóa khía cạnh, fine-tune mô hình NLI và API suy luận ABSA. | WBS 1.2.2, 1.2.3, 1.2.5, 1.3.3, 1.4.1, 1.4.2, 1.4.3, 1.4.5 |
-| **4** | **Nguyễn Viết Pháp** | **Lead Dev - Bài toán 2 (Priority & UI)** | Xây dựng Priority Engine rule-based, trích xuất cường độ câu, cấu trúc hàng đợi `heapq`, DAL CRUD CSDL SQLite và giao diện Dashboard Streamlit. | WBS 1.5.1, 1.5.2, 1.5.3, 1.6.2, 1.6.3, 1.6.4, 1.7.1, 1.7.2, 1.7.3, 1.7.4 |
+| **4** | **Nguyễn Viết Pháp** | **Lead Dev - Bài toán 2 (Priority & UI)** | Xây dựng Priority Engine rule-based, trích xuất cường độ câu, cấu trúc hàng đợi `heapq`, DAL CRUD và giao diện Dashboard React + Vite + Recharts. | WBS 1.5.1, 1.5.2, 1.5.3, 1.6.2, 1.6.3, 1.6.4, 1.7.1, 1.7.2, 1.7.3, 1.7.4 |
 | **5** | **Nguyễn Phương Thảo** | **QA/QC Engineer** | Xây dựng testset 150–200 ticket CSKH gán nhãn thủ công; đo độ đồng thuận Cohen's Kappa; đánh giá F1-macro mô hình ABSA; kiểm thử tích hợp E2E. | WBS 1.2.4, 1.2.7, 1.4.4, 1.5.4, 1.8.2, 1.8.3 |
 
 ---

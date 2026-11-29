@@ -23,54 +23,88 @@
 
 ## 1. KHỞI ĐỘNG NHANH CHO TOÀN BỘ THÀNH VIÊN (QUICK START)
 
-Mọi thành viên trong nhóm khi nhận máy cần thực hiện các bước sau để khởi chạy dự án:
+Mọi thành viên có thể chọn **1 trong 3 cách** dưới đây tùy mục đích phát triển local hay demo triển khai Cloud (`\$0/tháng`):
 
-### Bước 1: Clone kho mã nguồn và chuyển sang nhánh phát triển
+### Bước 1: Clone kho mã nguồn và kiểm tra cấu hình `.env`
 ```bash
 git clone https://github.com/CRP-2026/Sentiment-Driven-Ticket-Triage-System.git
 cd Sentiment-Driven-Ticket-Triage-System
 git checkout dev
 ```
 
+Hệ thống tách riêng 3 file cấu hình môi trường:
+- `ticket-triage-be/.env` *(copy từ `ticket-triage-be/.env.example`)*: cấu hình riêng Backend (`DB_URL` hoặc `DATABASE_URL`, `MODEL_NAME`, `INFER_API_KEY`, `JWT_SECRET_KEY`).
+- `ticket-triage-fe/.env` *(copy từ `ticket-triage-fe/.env.example`)*: cấu hình Frontend (`VITE_USE_MOCK`, `VITE_API_BASE_URL`, `VITE_PROXY_TARGET`).
+- `.env` ở root *(copy từ `.env.example`)*: **chỉ dùng khi chạy Docker Compose trên máy hoặc lưu biến Neon CLI** (`neon deploy`).
+
+---
+
 ### Bước 2: Chọn phương thức khởi chạy
-Dự án hỗ trợ 2 phương thức khởi chạy:
 
-#### Cách A: Sử dụng Docker (Khuyên dùng - Chuẩn môi trường)
-*Yêu cầu: Bật Docker Desktop trên máy.*
-```bash
-# Khởi động cả Backend (FastAPI) và Frontend (Vite + React)
-make up
-# (Hoặc dùng Docker CLI: docker compose -f docker.yaml up --build)
+#### Cách A: Chạy trọn gói trên máy — Local không cần Docker *(khuyên dùng khi code hàng ngày)*
+Toàn bộ Frontend, Backend, model DeBERTa và DB (SQLite cục bộ hoặc Neon PostgreSQL) chạy trực tiếp trên máy:
 
-# Nạp 15 ticket mẫu vào CSDL SQLite (mở tab terminal mới):
-make seed
-# (Hoặc: docker compose -f docker.yaml exec backend python scripts/seed_demo_data.py)
-```
-
-#### Cách B: Chạy trực tiếp Cục bộ (Local không cần Docker)
-*Dành cho trường hợp máy yếu hoặc muốn debug trực tiếp mã nguồn.*
-
-1. **Khởi động Backend (Terminal 1):**
+1. **Chuẩn bị DB cho Backend** trong `ticket-triage-be/.env`:
+   - Muốn dùng **SQLite cục bộ (`tickets.db`)**: bỏ comment dòng `DB_URL=sqlite:///./tickets.db`.
+   - Muốn dùng **Neon PostgreSQL**: giữ `# DB_URL=...` đang comment và điền `DATABASE_URL` / `DATABASE_URL_UNPOOLED` (hoặc chạy `pnpm dlx neon@latest deploy` ở root).
+   - Đặt `MODEL_NAME=deberta`, `MODEL_PATH=./models`, `HF_HUB_OFFLINE=1` *(hoặc `MODEL_NAME=mock` nếu máy không cài ML)*.
+2. **Khởi động Backend (Terminal 1):**
    ```powershell
    cd ticket-triage-be
    python -m venv .venv
-   .venv\Scripts\activate
+   .\.venv\Scripts\activate
    pip install -r requirements-dev.txt
    pip install -e . --no-deps
+   # Nếu muốn chạy AI DeBERTa thật: pip install -r requirements-ml.txt (kèm torch)
    python scripts/seed_demo_data.py
    uvicorn ticket_triage.api.main:app --host 127.0.0.1 --port 8000 --reload
    ```
-2. **Khởi động Frontend (Terminal 2):**
+3. **Khởi động Frontend (Terminal 2):**
    ```powershell
-   cd ticket-triage-fe
-   pnpm install
-   pnpm run dev
+   pnpm --dir ticket-triage-fe install
+   pnpm --dir ticket-triage-fe run dev
    ```
 
-### Bước 3: Kiểm tra các địa chỉ truy cập
-- **Giao diện Dashboard:** [http://localhost:5173](http://localhost:5173) (Hộp thư Inbox, Live Tester, Analytics).
+#### Cách B: Chạy trọn gói trên máy bằng Docker Compose
+*Yêu cầu: Bật Docker Desktop và đã có `.env` ở root (copy từ `.env.example`).*
+```bash
+# Khởi động cả Backend (:8000) và Frontend (:5173)
+make up
+# (Hoặc: docker compose -f docker.yaml up --build)
+
+# Nạp dữ liệu mẫu Storefront & M-ABSA (mở tab terminal mới nếu AUTO_SEED_DEMO=false):
+make seed
+```
+
+#### Cách C: Deploy Hybrid \$0/tháng — FE (Vercel) + BE nhẹ (Render) + DB (Neon) + Model Worker trên máy
+Dùng khi muốn chia sẻ link web công khai mà vẫn chạy model **DeBERTa-v3 thật** không bị giới hạn 512 MB RAM của Render Free *(xem chi tiết từng bước tại [DEPLOY.md](Learning/Sentiment-Driven-Ticket-Triage-System/docs/DEPLOY.md))*:
+
+1. **Trên máy bạn (`ticket-triage-be/.env`)**:
+   - Giữ `MODEL_NAME=deberta`, `INFER_API_URL=` để trống, và đặt `INFER_API_KEY=<chuỗi-bí-mật>`.
+   - **Terminal 1 (bật AI Model Worker cổng `8001`, không nối DB):**
+     ```powershell
+     .\ticket-triage-be\.venv\Scripts\uvicorn.exe ticket_triage.api.model_worker:app --host 127.0.0.1 --port 8001
+     ```
+   - **Terminal 2 (mở HTTPS tunnel cho Render gọi vào máy bạn):**
+     ```powershell
+     & "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://127.0.0.1:8001
+     ```
+     Copy link `https://...trycloudflare.com` vừa in ra.
+2. **Backend trên Render (Blueprint [render.yaml](Learning/Sentiment-Driven-Ticket-Triage-System/render.yaml))**:
+   - Đã cấu hình sẵn `MODEL_NAME=remote`, chỉ cài `requirements.txt` (~81 MB RAM).
+   - Điền trên Render → **Environment**: `DATABASE_URL`, `DATABASE_URL_UNPOOLED` (Neon), `INFER_API_KEY` (khớp máy local), `INFER_API_URL` (link `trycloudflare.com`), và `CORS_ORIGINS` (`["https://<app>.vercel.app","http://localhost:5173"]`).
+3. **Frontend trên Vercel** (`Root Directory = ticket-triage-fe`):
+   - Đặt `VITE_USE_MOCK=false` và `VITE_API_BASE_URL=https://<service>.onrender.com` rồi **Deploy / Redeploy**.
+
+---
+
+### Bước 3: Kiểm tra các địa chỉ truy cập & Tài khoản demo
+- **Storefront & Admin Portal (Local):** [http://localhost:5173](http://localhost:5173) (`/`, `/products/:slug`, `/login`, `/admin`).
 - **Tài liệu API (Swagger UI):** [http://localhost:8000/api/v1/docs](http://localhost:8000/api/v1/docs).
 - **Kiểm tra trạng thái hệ thống:** [http://localhost:8000/api/v1/health](http://localhost:8000/api/v1/health).
+- **Tài khoản demo mặc định sau khi seed (8 sản phẩm + 82 đánh giá M-ABSA):**
+  - **Quản trị viên (`admin`)**: `admin@triage.shop` / `Admin@123`
+  - **Khách hàng (`customer`)**: `customer@triage.shop` / `Customer@123`
 
 ---
 
@@ -162,23 +196,23 @@ flowchart TD
 
 ### 4.2. Quy trình thực hiện kỹ thuật chi tiết
 1. **Cấu hình Hạ tầng & Luồng CI Tự động:**
-   - Duy trì file [docker.yaml](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/docker.yaml) chuẩn hóa 2 service `backend` và `frontend`.
-   - Đảm bảo luồng [.github/workflows/ci.yml](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/.github/workflows/ci.yml) kiểm tra `ruff check .`, `pytest`, và `pnpm run check` trên mọi PR.
+   - Duy trì file [docker.yaml](Learning/Sentiment-Driven-Ticket-Triage-System/docker.yaml) chuẩn hóa 2 service `backend` và `frontend`.
+   - Đảm bảo luồng [.github/workflows/ci.yml](Learning/Sentiment-Driven-Ticket-Triage-System/.github/workflows/ci.yml) kiểm tra `ruff check .`, `pytest`, và `pnpm run check` trên mọi PR.
 2. **Module Tiền xử lý & Cổng chặn tiếng Anh (Module 1):**
    - Duy trì hàm `clean_text()`: Giữ nguyên từ viết hoa (CAPS) và dấu `!` cho Pháp tính điểm cường độ; xử lý rút gọn ký tự lặp (`terribleeee` $\rightarrow$ `terrible`).
    - Duy trì `validate_english()`: Sử dụng `langdetect`; nếu phát hiện ngoại ngữ $\rightarrow$ gắn cờ `needs_manual_review = True`, gán điểm an toàn 50.0, **không chuyển sang NLI để tiết kiệm tài nguyên**.
 3. **Cơ sở dữ liệu SQLite & SQLAlchemy 2.0 ORM:**
-   - File [db/models.py](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/db/models.py): Thiết kế 2 bảng `tickets` và `ticket_aspects` với quan hệ 1-N (`cascade="all, delete-orphan"`).
+   - File [db/models.py](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/db/models.py): Thiết kế 2 bảng `tickets` và `ticket_aspects` với quan hệ 1-N (`cascade="all, delete-orphan"`).
    - Đảm bảo cơ chế Transaction an toàn: Lưu ticket và toàn bộ khía cạnh con trong duy nhất một lần `db.commit()`.
-   - File [db/session.py](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/db/session.py): Cấu hình `connect_args={"check_same_thread": False}` và bật WAL mode trong `init_db.py`.
+   - File [db/session.py](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/db/session.py): Cấu hình `connect_args={"check_same_thread": False}` và bật WAL mode trong `init_db.py`.
 4. **FastAPI Pipeline Điều phối toàn trình:**
-   - File [api/services/pipeline.py](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/api/services/pipeline.py): Kết nối tuần tự: `preprocess_ticket()` $\rightarrow$ gọi `sentiment_model.predict()` của Duy $\rightarrow$ gọi `calculate_priority()` của Pháp $\rightarrow$ gọi `TicketRepository.create_ticket()` $\rightarrow$ đẩy vào `priority_queue.push()`.
+   - File [api/services/pipeline.py](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/api/services/pipeline.py): Kết nối tuần tự: `preprocess_ticket()` $\rightarrow$ gọi `sentiment_model.predict()` của Duy $\rightarrow$ gọi `calculate_priority()` của Pháp $\rightarrow$ gọi `TicketRepository.create_ticket()` $\rightarrow$ đẩy vào `priority_queue.push()`.
 5. **Quản trị Hợp đồng API Contract:**
    - Khi thay đổi router hoặc schema tại `api/schemas.py`, lập tức chạy:
      ```bash
      make gen-api
      ```
-   - Xác nhận file [contracts/openapi.json](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/contracts/openapi.json) và [schema.d.ts](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-fe/src/api/schema.d.ts) được cập nhật đồng bộ.
+   - Xác nhận file [contracts/openapi.json](Learning/Sentiment-Driven-Ticket-Triage-System/contracts/openapi.json) và [schema.d.ts](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-fe/src/api/schema.d.ts) được cập nhật đồng bộ.
 
 ---
 
@@ -207,8 +241,8 @@ flowchart TD
 
 ### 5.2. Quy trình thực hiện kỹ thuật chi tiết
 1. **Quản lý danh mục Khía cạnh & Mẫu giả thuyết NLI:**
-   - Quản trị file [configs/aspects.yaml](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/configs/aspects.yaml) gồm 5 khía cạnh chuẩn: `customer_service`, `refund_payment`, `product_quality`, `shipping`, `general`.
-   - File [configs/aspect_hypotheses.yaml](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/configs/aspect_hypotheses.yaml): Chuẩn hóa mẫu giả thuyết cho NLI:
+   - Quản trị file [configs/aspects.yaml](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/configs/aspects.yaml) gồm 5 khía cạnh chuẩn: `customer_service`, `refund_payment`, `product_quality`, `shipping`, `general`.
+   - File [configs/aspect_hypotheses.yaml](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/configs/aspect_hypotheses.yaml): Chuẩn hóa mẫu giả thuyết cho NLI:
      - Khám phá khía cạnh: `"This customer feedback is related to {aspect}."`
      - Cảm xúc khía cạnh: `"The customer expresses a {sentiment} feeling towards {aspect}."`
 2. **Bộ lọc trước từ khóa khía cạnh (`keyword_prefilter.py`):**
@@ -217,12 +251,12 @@ flowchart TD
 3. **Mô hình Mock phục vụ phát triển song song (`core/sentiment/mock.py`):**
    - Duy trì `MockSentimentModel` để Viết Pháp có dữ liệu kiểm thử Bài toán 2 ngay từ Tuần 3 mà không phải đợi mô hình thật.
 4. **Mô hình Zero-shot NLI Baseline & Fine-tuning:**
-   - File [baseline.py](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/core/sentiment/baseline.py): Nạp mô hình `valhalla/distilbart-mnli-12-3` hoặc `MoritzLaurer/deberta-v3-base-zeroshot-v1.1-all-33` theo kiểu lazy import.
+   - File [baseline.py](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/core/sentiment/baseline.py): Nạp mô hình `valhalla/distilbart-mnli-12-3` hoặc `MoritzLaurer/deberta-v3-base-zeroshot-v1.1-all-33` theo kiểu lazy import.
    - Huấn luyện trên Colab T4 GPU:
      - Cài đặt: `pip install -r requirements-ml.txt`.
      - Áp dụng kỹ thuật LoRA (`peft`) để tối ưu hóa bộ nhớ GPU và lưu checkpoints định kỳ.
 5. **Đóng băng Hợp đồng đầu ra của Bài toán 1 (`AbsaResult`):**
-   - Hàm suy luận bắt buộc trả về kiểu dữ liệu đóng băng theo đúng [base.py](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/core/sentiment/base.py):
+   - Hàm suy luận bắt buộc trả về kiểu dữ liệu đóng băng theo đúng [base.py](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/core/sentiment/base.py):
      ```python
      @dataclass(frozen=True)
      class AbsaResult:
@@ -258,7 +292,7 @@ flowchart TD
 
 ### 6.2. Quy trình thực hiện kỹ thuật chi tiết
 1. **Xây dựng Bộ tính điểm ưu tiên Rule-based (Worst-Aspect-Wins):**
-   - File [priority_engine.py](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/core/priority/priority_engine.py): Cài đặt hàm thuần `calculate_priority(result: AbsaResult, text: str)`:
+   - File [priority_engine.py](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-be/src/ticket_triage/core/priority/priority_engine.py): Cài đặt hàm thuần `calculate_priority(result: AbsaResult, text: str)`:
      - $\text{base}$: Negative $\rightarrow 60.0 \times \text{confidence}$; Neutral $\rightarrow 20.0$; Positive $\rightarrow 5.0$.
      - $\text{urgency}$: Từ khóa rủi ro từ `configs/priority_rules.yaml` (`critical`: câu kết $+30.0$, câu trước $+20.0$; `high`: câu kết $+15.0$, câu trước $+10.0$; trần $30.0$). Xử lý phủ định gần từ khóa (`not urgent` $\rightarrow 0$), giữ từ khiếu nại quyền lợi (`no refund`, `could not cancel`), bỏ qua mệnh đề đã giải quyết (`refund received`, `issue resolved`) nhưng tách mệnh đề tương phản (`but`, `however`, `although`, `though`).
      - $\text{intensity}$: $+5.0$ (theo `intensity_bonus`) nếu có `!!!`, `???` hoặc CAPS LOCK ($\ge 6$ ký tự) và cảm xúc tổng thể là `negative`.
@@ -270,9 +304,9 @@ flowchart TD
    - Cơ chế Tie-break FIFO: Khi đồng điểm, vé đến trước (`created_at` nhỏ hơn) đứng trước.
 3. **Phát triển Giao diện Frontend (`ticket-triage-fe/`):**
    - Luôn sử dụng lệnh **`pnpm`**: `pnpm install`, `pnpm run dev`, `pnpm run check`.
-   - **Trang Inbox ([InboxPage.tsx](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-fe/src/pages/InboxPage.tsx)):** Hiển thị danh sách ticket sắp xếp theo điểm giảm dần, thẻ màu, chip khía cạnh cảm xúc, bộ lọc đa tiêu chí, modal giải trình `PriorityBreakdown`.
-   - **Trang Live Tester ([TesterPage.tsx](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-fe/src/pages/TesterPage.tsx)):** Cung cấp form nhập ticket và các nút mẫu để demo phản hồi trong 1-2 giây.
-   - **Trang Analytics ([AnalyticsPage.tsx](file:///d:/Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-fe/src/pages/AnalyticsPage.tsx)):** Vẽ biểu đồ Recharts phân bố cảm xúc, mức ưu tiên và khía cạnh.
+   - **Trang Inbox ([InboxPage.tsx](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-fe/src/pages/InboxPage.tsx)):** Hiển thị danh sách ticket sắp xếp theo điểm giảm dần, thẻ màu, chip khía cạnh cảm xúc, bộ lọc đa tiêu chí, modal giải trình `PriorityBreakdown`.
+   - **Trang Live Tester ([TesterPage.tsx](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-fe/src/pages/TesterPage.tsx)):** Cung cấp form nhập ticket và các nút mẫu để demo phản hồi trong 1-2 giây.
+   - **Trang Analytics ([AnalyticsPage.tsx](Learning/Sentiment-Driven-Ticket-Triage-System/ticket-triage-fe/src/pages/AnalyticsPage.tsx)):** Vẽ biểu đồ Recharts phân bố cảm xúc, mức ưu tiên và khía cạnh.
 4. **Mục tiêu nghiệm thu tại cột mốc M6 (Tuần 11):**
    - Priority Engine đạt **mức độ đồng thuận $\ge 80\%$** so với nhãn thủ công của nhóm QA.
 
@@ -368,7 +402,7 @@ Hệ thống được thiết kế theo nguyên tắc phân tách rạch ròi 2 
 ```bash
 make up        # Khởi động hệ thống (Backend :8000, Frontend :5173)
 make down      # Dừng hệ thống
-make seed      # Nạp 15 ticket mẫu vào SQLite
+make seed      # Nạp dữ liệu mẫu Storefront & M-ABSA (8 sản phẩm, 82 đánh giá)
 make test      # Chạy kiểm thử pytest (Backend) và vitest (Frontend)
 make lint      # Kiểm tra chuẩn mã nguồn ruff và eslint
 make gen-api   # Tự động xuất openapi.json và sinh schema TypeScript cho Frontend
@@ -376,19 +410,22 @@ make reset-db  # Xóa sạch và tạo lại cơ sở dữ liệu SQLite mới
 ```
 
 ### Lệnh chạy Cục bộ (Local không dùng Docker):
-```bash
-# Backend:
-cd ticket-triage-be
-.venv\Scripts\activate
-uvicorn ticket_triage.api.main:app --reload --port 8000
-pytest -v
+```powershell
+# Backend (full API + DB + DeBERTa trên máy):
+.\ticket-triage-be\.venv\Scripts\uvicorn.exe ticket_triage.api.main:app --app-dir ticket-triage-be/src --reload --port 8000
+.\ticket-triage-be\.venv\Scripts\pytest.exe ticket-triage-be/tests -v
+.\ticket-triage-be\.venv\Scripts\ruff.exe check ticket-triage-be
+
+# Model Worker + Tunnel (khi BE deploy trên Render với MODEL_NAME=remote):
+.\ticket-triage-be\.venv\Scripts\uvicorn.exe ticket_triage.api.model_worker:app --app-dir ticket-triage-be/src --host 127.0.0.1 --port 8001
+& "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://127.0.0.1:8001
 
 # Frontend:
-cd ticket-triage-fe
-pnpm install
-pnpm run dev
-pnpm run check
-pnpm run test
+pnpm --dir ticket-triage-fe install
+pnpm --dir ticket-triage-fe run dev
+pnpm --dir ticket-triage-fe run check
+pnpm --dir ticket-triage-fe run test
+pnpm --dir ticket-triage-fe run build
 ```
 
 ---

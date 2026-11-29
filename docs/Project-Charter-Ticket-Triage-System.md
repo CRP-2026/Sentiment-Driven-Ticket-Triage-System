@@ -2,8 +2,8 @@
 
 **Học phần:** Quản trị dự án phần mềm   
 **Giảng viên hướng dẫn:** *Nguyễn Thanh Tuấn*   
-**Ngày lập tài liệu:** *21/09/2026* (Cập nhật: *19/10/2026*)   
-**Phiên bản tài liệu:** Version 3.0 (Cập nhật kiến trúc: English-only & ABSA Zero-shot NLI)   
+**Ngày lập tài liệu:** *21/09/2026* (Cập nhật: *30/11/2026*)   
+**Phiên bản tài liệu:** Version 4.0 (Mở rộng Storefront Web Portal, JWT RBAC, Clean Architecture SOLID-DIP & Triển khai Hybrid \$0/tháng)   
 **Mã dự án:** `TICKET-TRIAGE-01`
 
 ---
@@ -17,7 +17,7 @@
 | **Học phần** | `Quản trị dự án phần mềm` |
 | **Tên nhóm** | *DogTowFaces* |
 | **Ngày khởi tạo** | *21/09/2026* |
-| **Phiên bản tài liệu** | Version 3.0 (Tách 2 bài toán: ABSA Subsystem & Priority Queue Subsystem; English-only) |
+| **Phiên bản tài liệu** | Version 4.0 (Tách 2 bài toán + Storefront E-commerce AI ABSA, JWT RBAC, SOLID-DIP & Triển khai Cloud \$0/tháng) |
 | **Repository GitHub chính** | *https://github.com/CRP-2026/Sentiment-Driven-Ticket-Triage-System* |
 | **GitHub Project Board URL** | *http://github.com/orgs/CRP-2026/projects/1/views/1* |
 
@@ -36,7 +36,7 @@
 - **Vấn đề cốt lõi:** Cơ chế xử lý truyền thống theo thứ tự thời gian FIFO (First In, First Out) khiến những khách hàng gặp sự cố nghiêm trọng, bức xúc cao (nguy cơ hủy dịch vụ, khiếu nại pháp lý, hỏng hóc sản phẩm nghiêm trọng) phải xếp hàng chờ đợi ngang với các thắc mắc thông thường.
 - **Giải pháp đề xuất:** Xây dựng hệ thống tự động tiếp nhận, phân tích khía cạnh cảm xúc và định tuyến ưu tiên ticket CSKH tiếng Anh, được phân tách rạch ròi thành **2 bài toán độc lập**:
   1. **Bài toán 1 — Phân tích khía cạnh cảm xúc (ABSA Subsystem):** Ứng dụng mô hình học sâu dạng **Zero-shot Classification & Natural Language Inference (NLI)** để trích xuất đa khía cạnh (Aspects) và cảm xúc tương ứng (Positive / Negative / Neutral) cùng độ tin cậy trong nội dung ticket tiếng Anh.
-  2. **Bài toán 2 — Chấm điểm ưu tiên & Hàng đợi định tuyến (Priority Triage & Queue Subsystem):** Áp dụng công thức tính điểm ưu tiên **Rule-based toán học minh bạch**, trọng số từ khóa khẩn cấp và cường độ câu; sau đó đẩy vào hàng đợi ưu tiên in-memory (`heapq`) và lưu trữ bền vững vào cơ sở dữ liệu SQLite, phục vụ điều phối trên Dashboard Streamlit và backend API FastAPI.
+  2. **Bài toán 2 — Chấm điểm ưu tiên & Hàng đợi định tuyến (Priority Triage & Queue Subsystem):** Áp dụng công thức tính điểm ưu tiên **Rule-based toán học minh bạch**, trọng số từ khóa khẩn cấp và cường độ câu; đẩy vào hàng đợi ưu tiên in-memory (`heapq`) và lưu trữ bền vững vào cơ sở dữ liệu **SQLite / Neon PostgreSQL**, phục vụ điều phối trên **React + Vite Dashboard** (Storefront `/` + Admin `/admin/*`) và backend **FastAPI**.
 
 ---
 
@@ -75,22 +75,22 @@ Hệ thống được tổ chức phân rã thành 2 bài toán kỹ thuật tr�
 - **Bộ tính điểm ưu tiên (Priority Engine - Rule-based):**
   - Áp dụng nguyên tắc khía cạnh tiêu cực nghiêm trọng nhất quyết định điểm nền (*worst-aspect-wins*), kết hợp điểm phạt cộng dồn nếu phát sinh nhiều khía cạnh tiêu cực.
   - Tích hợp trọng số từ khóa khẩn cấp tiếng Anh (`urgent`, `immediately`, `lawsuit`, `refund`, `broken`, `chargeback`, v.v.) và hệ số cường độ cú pháp (chữ viết hoa CAPS, dấu cảm thán `!`, dấu hỏi `?`).
-  - Điểm chuẩn hóa trong đoạn $[0.0, 1.0]$, phân cấp 4 mức ưu tiên (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`) kèm trường giải trình minh bạch `explanation` (Auditable).
+  - Điểm chuẩn hóa trong đoạn $[0.0, 100.0]$, phân cấp 3 mức ưu tiên (`CRITICAL >= 70.0`, `MEDIUM 30.0–69.9`, `LOW < 30.0`) kèm trường giải trình minh bạch `priority_breakdown` (Auditable).
 - **Hàng đợi ưu tiên & Quản lý trạng thái:**
   - Cấu trúc hàng đợi ưu tiên in-memory bằng `heapq` (ưu tiên điểm cao nhất lên đầu; xử lý đồng điểm theo thời gian tiếp nhận FIFO).
-  - Quản lý vòng đời 4 trạng thái ticket: Mới tiếp nhận (`new`) → Đã phân công (`assigned`) → Đang xử lý (`in_progress`) → Đã giải quyết (`resolved`).
-- **Lưu trữ dữ liệu:**
-  - Bảng chính `tickets`: Lưu trữ nội dung, ngôn ngữ, điểm ưu tiên, cấp độ, khía cạnh nổi bật, trạng thái, nhân sự phân công.
-  - Bảng phụ `ticket_aspects`: Lưu trữ chi tiết từng khía cạnh, cảm xúc và điểm tin cậy tương ứng cho mỗi ticket.
+  - Quản lý vòng đời 4 trạng thái ticket: Mới tiếp nhận (`new`) → Đã phân công (`assigned`) → Đang xử lý (`in_progress`) → Đã giải quyết (`resolved`, hỗ trợ mở lại `new`).
+- **Lưu trữ dữ liệu & Storefront Portal:**
+  - Lược đồ 7 bảng SQLAlchemy 2.x (hỗ trợ cả **SQLite WAL** và **Neon PostgreSQL**): `users`, `categories`, `products`, `product_reviews`, `product_review_aspects`, `tickets`, `ticket_aspects`.
+  - **Cửa hàng Storefront (`/`, `/products/:slug`)** đánh giá chất lượng 100% bằng AI ABSA (`satisfaction_rate` + Top `#1 · #2 · #3` khía cạnh Bayesian) và tách biệt phân quyền **JWT RBAC** (`customer` gửi đánh giá; `admin` truy cập `/admin/*` & `/api/v1/tickets`).
 - **Giao diện điều phối:**
-  - FastAPI cung cấp các RESTful endpoints: `POST /tickets`, `GET /tickets`, `GET /tickets/{id}`, `PATCH /tickets/{id}/status`.
-  - Dashboard: Hộp thư ưu tiên (Inbox sắp xếp theo Priority Score giảm dần, phân màu trực quan), Khung mô phỏng kiểm thử thời gian thực (Live Tester), Trang thống kê phân bố khía cạnh và cảm xúc bằng biểu đồ Plotly.
+  - FastAPI cung cấp RESTful APIs (`/api/v1/auth/*`, `/store/*`, `/tickets/*`, `/stats/*`, `/meta/aspects`, `/health`, `/infer`).
+  - Frontend **React 18 + Vite + TailwindCSS + Recharts**: Storefront cửa hàng + Cổng Admin (Hộp thư ưu tiên Inbox, Kiểm thử trực tiếp Sandbox, Thống kê phân tích Recharts).
 
 ### 5.2. Ngoài phạm vi triển khai (Out-of-Scope Boundaries)
 
 - Xử lý đa ngôn ngữ ngoài tiếng Anh (không xây dựng hay tích hợp module dịch máy tiếng Việt `opus-mt-vi-en` hay huấn luyện mô hình tiếng Việt riêng).
 - Áp dụng học máy (ML/DL) hộp đen để trực tiếp dự đoán Priority Score (duy trì rule-based tuyệt đối nhằm đảm bảo khả năng giải trình nghiệp vụ).
-- Hệ thống quản lý tài khoản và phân quyền người dùng phức tạp (RBAC) với cơ sở hạ tầng phân tán (Kafka, Celery, Redis).
+- Hạ tầng message broker phân tán nặng (Kafka, RabbitMQ, Celery) hoặc dịch vụ trả phí vượt ngân sách \$0/tháng.
 - Tích hợp 2 chiều với các nền tảng thương mại bên thứ ba (Zendesk, Jira, Salesforce API).
 
 ---
@@ -112,10 +112,10 @@ Hệ thống được tổ chức phân rã thành 2 bài toán kỹ thuật tr�
 | :--- | :--- | :--- |
 | **Quản lý mã nguồn** | **GitHub Repository** | Nhánh chính `main` và nhánh phát triển `dev`, tiền tố commit theo Conventional Commits. |
 | **Quản trị tiến độ** | **GitHub Projects & Issues** | Bảng Kanban Agile: To do → In Progress → In Review → Done; gắn story points và Milestones. |
-| **Đảm bảo chất lượng mã** | **GitHub Actions (CI)** | Tự động chạy flake8/black và unit tests (pytest) trên mỗi Pull Request. |
-| **Mô hình ABSA & NLI** | **PyTorch & HuggingFace** | Tinh chỉnh mô hình NLI Zero-shot (`transformers`, `peft`) trên Google Colab / Kaggle T4. |
-| **Cơ sở dữ liệu & Backend**| **SQLite, FastAPI** | Thiết kế quan hệ ORM chuẩn hóa, RESTful endpoints phục vụ pipeline tích hợp. |
-| **Giao diện người dùng** | **Streamlit & Plotly** | Dashboard tương tác trực quan hiển thị kết quả phân tích và điều phối hàng đợi. |
+| **Đảm bảo chất lượng mã** | **GitHub Actions (CI)** | Tự động chạy `ruff check .`, `pytest` (BE) và `pnpm check`, `vitest` (FE) trên mọi Pull Request. |
+| **Mô hình ABSA & NLI** | **PyTorch & HuggingFace** | Mô hình `deberta-v3-base-zeroshot` / `distilbart-mnli`; hỗ trợ chạy trực tiếp hoặc tách sang `model_worker` (`MODEL_NAME=remote`). |
+| **Cơ sở dữ liệu & Backend**| **FastAPI, SQLite & Neon PostgreSQL** | Clean Architecture (SOLID-DIP), 7 bảng SQLAlchemy 2.x (`psycopg2-binary`), JWT RBAC, deploy Render Free (`render.yaml`). |
+| **Giao diện người dùng** | **React 18, Vite, TailwindCSS, Recharts** | Storefront (`/`), Auth (`/login`) & Admin Triage Portal (`/admin/*`), deploy Vercel (`vercel.json`). |
 
 ---
 
@@ -148,16 +148,16 @@ Hệ thống được tổ chức phân rã thành 2 bài toán kỹ thuật tr�
 | :-: | :--- | :---: | :---: | :--- | :--- |
 | 1 | *Võ Tấn Đức* | *23IT.EB024* | `@Ducinviciable` | **Project Lead / PM** | Lập kế hoạch, quản lý tiến độ, duy trì GitHub Projects, theo dõi rủi ro và thay đổi phạm vi, báo cáo GVHD. |
 | 2 | *Nguyễn Phương Thảo* | *23IT.EB098* | `@phuongthaonee` | **QA/QC Engineer** | Xây dựng testset 150–200 ticket CSKH tiếng Anh gán nhãn thủ công; kiểm thử mô hình ABSA; kiểm thử độ đồng thuận Priority Engine; kiểm thử tích hợp E2E. |
-| 3 | *Lê Công Quốc Mỹ* | *23IT.EB060* | `@lupinname` | **Technical Lead** | Thiết kế kiến trúc tổng thể 2 bài toán, lược đồ SQLite, thiết kế API FastAPI, review Pull Requests, chuẩn hóa luồng CI/CD. |
+| 3 | *Lê Công Quốc Mỹ* | *23IT.EB060* | `@lupinname` | **Technical Lead** | Thiết kế kiến trúc Clean Architecture (SOLID-DIP), lược đồ CSDL, API FastAPI & JWT RBAC, review PR, chuẩn hóa CI & hạ tầng triển khai \$0/tháng. |
 | 4 | *Nguyễn Văn Lê Duy* | *23IT.EB026* | `@conangamo` | **Lead Dev - Bài toán 1 (ABSA Subsystem)** | Xây dựng và tinh chỉnh pipeline mô hình ABSA Zero-shot NLI, tối ưu hóa suy luận khía cạnh và cảm xúc CSKH tiếng Anh. |
-| 5 | *Nguyễn Viết Pháp* | *23IT.EB070* | `@vietphap035` | **Lead Dev - Bài toán 2 (Priority & UI)** | Xây dựng Priority Engine rule-based, hàng đợi `heapq`, CRUD SQLite, giao diện Dashboard và các biểu đồ phân tích thống kê Plotly. |
+| 5 | *Nguyễn Viết Pháp* | *23IT.EB070* | `@vietphap035` | **Lead Dev - Bài toán 2 (Priority & UI)** | Xây dựng Priority Engine rule-based, hàng đợi `heapq`, CRUD DAL, giao diện Storefront + Admin Dashboard (React/Vite/Recharts). |
 
 ---
 
 ## 10. RÀNG BUỘC & RỦI RO CHÍNH
 
 ### 10.1. Ràng buộc kỹ thuật
-- Chi phí hạ tầng $0: Sử dụng tài nguyên GPU miễn phí (Colab/Kaggle T4), CSDL SQLite cục bộ.
+- Chi phí hạ tầng \$0: Vercel (FE) + Render Free (BE nhẹ ~81 MB RAM) + Neon PostgreSQL + Model Worker DeBERTa chạy trên máy/GPU cá nhân qua Cloudflare Tunnel (hoặc tự host Docker Compose).
 - Ngôn ngữ: Chỉ xử lý văn bản tiếng Anh; gắn cờ kiểm tra thủ công cho các ngôn ngữ khác.
 - Thuật toán ưu tiên: Tuyệt đối tuân thủ nguyên tắc Rule-based có giải thích (`explanation`), không dùng ML cho priority.
 
