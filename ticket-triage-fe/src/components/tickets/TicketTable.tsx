@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, AlertTriangle, ChevronRight, Globe } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AlertCircle, AlertTriangle, ChevronRight, Globe, Package } from "lucide-react";
 import { TicketOut } from "../../api/schema";
 import { formatDate } from "../../lib/format";
 import { findEvidenceRanges } from "../../lib/ticketHelpers";
@@ -185,6 +186,13 @@ export const TicketTable: React.FC<TicketTableProps> = ({ tickets, isLoading, is
                         </span>
                       )}
                     </div>
+                    {t.product_name && (
+                      <span className="ticket-product-provenance">
+                        <Package aria-hidden="true" />
+                        <span>{t.product_name}</span>
+                        {t.author_name && <span className="font-normal">· {t.author_name}</span>}
+                      </span>
+                    )}
                     <p className="mt-1 line-clamp-2 text-[13px] font-medium leading-5 text-slate-900">{t.content}</p>
                   </td>
                   <td className="px-4 py-3 align-middle"><AspectChips aspects={t.aspects} /></td>
@@ -247,6 +255,13 @@ export const TicketTable: React.FC<TicketTableProps> = ({ tickets, isLoading, is
               </div>
 
               <div className="ticket-dialog-body min-h-0 flex-1 space-y-5 overflow-y-auto">
+                {selectedTicket.product_name && (
+                  <div className="ticket-product-origin">
+                    <Package aria-hidden="true" />
+                    <span>Đánh giá cửa hàng · {selectedTicket.product_name}{selectedTicket.author_name ? ` · ${selectedTicket.author_name}` : ""}</span>
+                    {selectedTicket.product_slug && <Link to={`/products/${selectedTicket.product_slug}`}>Phân tích sản phẩm <ChevronRight aria-hidden="true" /></Link>}
+                  </div>
+                )}
                 <div className="ticket-original border-l-2 border-slate-400 bg-slate-50 px-4 py-3">
                   <span className="mb-2 block text-xs font-semibold text-slate-600">
                     Nội dung gốc của khách hàng
