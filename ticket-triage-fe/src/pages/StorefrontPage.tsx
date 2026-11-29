@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import "../storefront.css";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, BarChart3, ChevronDown, Cpu, Laptop, LogOut, Search, ShieldCheck, Smartphone, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, BarChart3, Check, ChevronDown, Cpu, Laptop, LogOut, Search, Smartphone, UserRound } from "lucide-react";
 import { useOptionalAuth } from "../lib/auth";
 
 type CatalogProduct = {
@@ -20,6 +20,11 @@ const products: CatalogProduct[] = [
 ];
 
 const categories = ["Tất cả", "Điện thoại", "Laptop", "Phụ kiện & Thiết bị"];
+const sortOptions = [
+  { value: "satisfaction", label: "Tỷ lệ hài lòng cao nhất" },
+  { value: "price", label: "Giá thấp đến cao" },
+  { value: "reviews", label: "Nhiều đánh giá nhất" },
+];
 const money = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 
 export const StoreHeaderActions: React.FC = () => {
@@ -46,13 +51,13 @@ export const StorefrontPage: React.FC = () => {
   const filteredProducts = useMemo(() => products.filter((product) => (category === "Tất cả" || product.category === category) && `${product.name} ${product.category} ${product.sku}`.toLowerCase().includes(search.toLowerCase())).sort((a, b) => sort === "price" ? a.price - b.price : sort === "reviews" ? b.reviews - a.reviews : b.satisfaction - a.satisfaction), [category, search, sort]);
 
   return <div className="storefront-page">
-    <header className="store-header"><Link to="/" className="store-brand" aria-label="TriageTech, về trang chủ"><span className="store-brand-mark"><ShieldCheck /></span><span><strong>TriageTech</strong><small>Đánh giá AI ABSA</small></span></Link>
+    <header className="store-header"><Link to="/" className="store-brand" aria-label="TriageTech, về trang chủ"><span><strong>TriageTech</strong><small>Đánh giá AI ABSA</small></span></Link>
       <label className="store-search"><Search aria-hidden="true" /><span className="sr-only">Tìm sản phẩm</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm điện thoại, laptop, phụ kiện..." /></label>
       <StoreHeaderActions />
     </header>
     <main className="store-container">
-      <section className="store-hero"><div className="store-hero-copy"><span className="store-eyebrow"><Sparkles /> Phân tích đánh giá theo khía cạnh (AI ABSA)</span><h1>Chọn thiết bị công nghệ dựa trên đánh giá thực, phân tích bởi AI</h1><p>Không điểm sao ảo. Mọi bình luận được AI tách khía cạnh, xếp hạng Top #1–#3 minh bạch và tự động chuyển thành ticket hỗ trợ khi có sự cố.</p></div><div className="store-hero-stats" aria-label="Thống kê cửa hàng"><div><strong>08</strong><span>Sản phẩm công nghệ</span></div><div><strong>82</strong><span>Đánh giá thực tế</span></div><div><strong>Top #1–#3</strong><span>Xếp hạng Bayesian</span></div></div><div className="hero-decoration" aria-hidden="true"><span /><span /><span /></div></section>
-      <section className="store-catalog" aria-labelledby="catalog-title"><div className="catalog-heading"><div><span className="section-kicker">CỬA HÀNG CÔNG NGHỆ</span><h2 id="catalog-title">Thiết bị được cộng đồng đánh giá</h2><p>Khám phá những gì khách hàng thực sự quan tâm.</p></div><label className="sort-control"><span>Sắp xếp</span><select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sắp xếp sản phẩm"><option value="satisfaction">Tỷ lệ hài lòng cao nhất</option><option value="price">Giá thấp đến cao</option><option value="reviews">Nhiều đánh giá nhất</option></select><ChevronDown aria-hidden="true" /></label></div>
+      <section className="store-hero"><div className="store-hero-copy"><h1>Chọn thiết bị công nghệ dựa trên đánh giá thực, phân tích bởi AI</h1><p>Không điểm sao ảo. Mọi bình luận được AI tách khía cạnh, xếp hạng Top #1–#3 minh bạch và tự động chuyển thành ticket hỗ trợ khi có sự cố.</p></div><div className="store-hero-stats" aria-label="Thống kê cửa hàng"><div><strong>08</strong><span>Sản phẩm công nghệ</span></div><div><strong>82</strong><span>Đánh giá thực tế</span></div><div><strong>Top #1–#3</strong><span>Xếp hạng Bayesian</span></div></div><div className="hero-decoration" aria-hidden="true"><span /><span /><span /></div></section>
+      <section className="store-catalog" aria-labelledby="catalog-title"><div className="catalog-heading"><div><span className="section-kicker">CỬA HÀNG CÔNG NGHỆ</span><h2 id="catalog-title">Thiết bị được cộng đồng đánh giá</h2><p>Khám phá những gì khách hàng thực sự quan tâm.</p></div><details className="sort-control"><summary aria-label={`Sắp xếp sản phẩm: ${sortOptions.find((option) => option.value === sort)?.label}`}><span>Sắp xếp</span><strong>{sortOptions.find((option) => option.value === sort)?.label}</strong><ChevronDown aria-hidden="true" /></summary><div className="sort-options" role="group" aria-label="Tùy chọn sắp xếp">{sortOptions.map((option) => <button type="button" className="sort-option" key={option.value} aria-pressed={sort === option.value} onClick={(event) => { setSort(option.value); event.currentTarget.closest("details")?.removeAttribute("open"); }}><span>{option.label}</span>{sort === option.value && <Check aria-hidden="true" />}</button>)}</div></details></div>
         <div className="catalog-toolbar"><div className="category-pills" role="group" aria-label="Lọc danh mục">{categories.map((item, index) => { const Icon = index === 1 ? Smartphone : index === 2 ? Laptop : index === 3 ? Cpu : null; const count = index === 0 ? 8 : index === 1 ? 3 : index === 2 ? 3 : 2; return <button type="button" key={item} className={`category-pill${category === item ? " is-active" : ""}`} aria-pressed={category === item} onClick={() => setCategory(item)}>{Icon && <Icon aria-hidden="true" />}{item} <span>{count}</span></button>; })}</div><span className="result-count">Hiển thị <strong>{filteredProducts.length}</strong> sản phẩm</span></div>
         <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.slug}><Link to={`/products/${product.slug}`} className="product-visual-link" aria-label={`Xem phân tích ${product.name}`}><div className="product-visual"><ProductArt product={product} /><span className="product-category-tag">{product.category}</span><span className={`satisfaction-tag ${product.satisfaction >= 80 ? "sentiment-positive" : "sentiment-mixed"}`}><span className="sentiment-dot" />{product.satisfaction}% tích cực</span></div></Link><div className="product-card-content"><div className="product-title-row"><h3><Link to={`/products/${product.slug}`}>{product.name}</Link></h3><span className="product-sku">{product.sku}</span></div><p className="product-description">{product.description}</p><div className="product-aspects">{product.aspects.slice(0, 2).map((aspect, index) => <span className={`aspect-rank rank-${index + 1}`} key={aspect}><b>#{index + 1}</b> {aspect}</span>)}</div><div className="product-card-footer"><div><strong>{money(product.price)}</strong><span>Còn {product.stock} sản phẩm</span></div><Link to={`/products/${product.slug}`} className="analysis-link">{product.reviews} đánh giá <ArrowRight /></Link></div></div></article>)}</div>
         {filteredProducts.length === 0 && <div className="catalog-empty"><Search /><h3>Không tìm thấy sản phẩm</h3><p>Thử một từ khóa khác hoặc chọn danh mục khác.</p></div>}
