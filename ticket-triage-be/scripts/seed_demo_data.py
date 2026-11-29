@@ -43,7 +43,7 @@ from ticket_triage.core.priority.priority_engine import load_priority_rules
 from ticket_triage.core.sentiment.mock import MockSentimentModel
 from ticket_triage.core.taxonomy import Taxonomy
 from ticket_triage.db.init_db import init_db
-from ticket_triage.db.session import SessionLocal, engine
+from ticket_triage.db.session import SessionLocal, create_migration_engine, engine
 from ticket_triage.domain.ports.seeding import SeedSourcePort
 
 
@@ -78,7 +78,14 @@ def seed(
     domains: tuple[str, ...] = ("phone", "laptop"),
 ) -> None:
     print("Initializing database...")
-    init_db(engine)
+    migration_engine = create_migration_engine()
+    if migration_engine is not None:
+        try:
+            init_db(migration_engine)
+        finally:
+            migration_engine.dispose()
+    else:
+        init_db(engine)
 
     configs_dir = BACKEND_DIR / "configs"
     aspects_yaml = configs_dir / "aspects.yaml"

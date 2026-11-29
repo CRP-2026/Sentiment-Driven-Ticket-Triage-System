@@ -64,3 +64,4 @@ ticket-triage-be/models/*.safetensors
 .idea/
 .DS_Store
 Thumbs.db
+.neon

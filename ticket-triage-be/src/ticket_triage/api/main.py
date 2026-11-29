@@ -17,63 +17,37 @@ from ..application.triage_service import ticket_queue_metadata
 from ..core.preprocessing.keyword_prefilter import load_aspect_keywords
 from ..core.priority.priority_engine import load_priority_rules
 from ..core.queue.priority_queue import TicketPriorityQueue
-from ..core.sentiment.baseline import (
-    DEFAULT_HF_MODELS,
-    ZeroShotNliModel,
-    load_aspect_hypotheses,
-)
-from ..core.sentiment.mock import MockSentimentModel
+from ..core.sentiment.baseline import load_aspect_hypotheses
 from ..core.taxonomy import Taxonomy
 from ..db.init_db import init_db
-from ..db.session import SessionLocal, engine
+from ..db.session import SessionLocal, create_migration_engine, engine
 from ..settings import BASE_DIR, settings
 from .container import AppContainer
 from .error_handlers import register_error_handlers
-from .routers import auth, health, meta, stats, store, tickets
+from .model_loader import build_sentiment_model_from_settings, resolve_nli_model_source
+from .routers import auth, health, infer, meta, stats, store, tickets
+
+_resolve_nli_model_source = resolve_nli_model_source
 
 logger = logging.getLogger("ticket_triage")
 logging.basicConfig(level=logging.INFO)
-
-
-def _is_valid_local_model_dir(path: Path) -> bool:
-    """Kiểm tra thư mục local có chứa model HuggingFace hợp lệ (có config.json) hay không."""
-    return path.is_dir() and (path / "config.json").is_file()
-
-
-def _resolve_nli_model_source(
-    model_name: str,
-    model_path: str | None,
-    model_id: str | None,
-) -> tuple[str, str]:
-    """Xác định nguồn nạp model NLI từ cấu hình .env:
-    1. Thư mục local chứa config.json tại MODEL_PATH.
-    2. Repo ID tường minh tại MODEL_ID trong .env.
-    3. Repo HuggingFace mặc định ứng với MODEL_NAME (baseline / deberta).
-    """
-    cleaned_path = (model_path or "").strip()
-    if cleaned_path:
-        raw_path = Path(cleaned_path)
-        candidate = (
-            raw_path if (raw_path.is_absolute() or raw_path.exists()) else (BASE_DIR / raw_path)
-        )
-        if _is_valid_local_model_dir(candidate):
-            return str(candidate), "local"
-
-    cleaned_id = (model_id or "").strip()
-    if cleaned_id:
-        return cleaned_id, "env_model_id"
-
-    return DEFAULT_HF_MODELS.get(model_name, DEFAULT_HF_MODELS["baseline"]), "default_hf"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     is_testing = getattr(app.state, "testing", False) or settings.is_testing()
 
-    # 1. Khởi tạo CSDL (bật WAL mode nếu là SQLite, tạo bảng) nếu không phải môi trường test
+    # 1. Khởi tạo CSDL (dùng direct unpooled URL cho Neon DDL nếu có, bật WAL nếu SQLite)
     if not is_testing:
         logger.info("Initializing database...")
-        init_db(engine)
+        migration_engine = create_migration_engine()
+        if migration_engine is not None:
+            try:
+                init_db(migration_engine)
+            finally:
+                migration_engine.dispose()
+        else:
+            init_db(engine)
     else:
         logger.info("Running in test mode: Skipping disk database initialization in lifespan.")
 
@@ -105,9 +79,8 @@ async def lifespan(app: FastAPI):
     )
     logger.info("priority_rules.yaml loaded: %s", priority_rules_loaded)
 
-    # 4. Nạp mô hình cảm xúc (lazy / mock) từ cấu hình .env
+    # 4. Nạp mô hình cảm xúc (local NLI / mock / remote worker) từ cấu hình .env
     os.environ["HF_HUB_OFFLINE"] = "1" if settings.hf_hub_offline else "0"
-    model_name = settings.model_name.strip().lower() or "mock"
     raw_task = settings.model_task.strip().lower() or "absa"
     if raw_task not in ("absa", "document"):
         logger.warning("Unknown MODEL_TASK='%s'; defaulting to 'absa'.", raw_task)
@@ -115,29 +88,11 @@ async def lifespan(app: FastAPI):
     else:
         model_task = raw_task
 
+    model_name, sentiment_model = build_sentiment_model_from_settings(settings, hypotheses_data)
     app.state.model_name = model_name
     app.state.model_task = model_task
     app.state.enable_abte = bool(settings.enable_abte)
-    if model_name == "mock":
-        app.state.sentiment_model = MockSentimentModel()
-    else:
-        resolved_source, source_kind = _resolve_nli_model_source(
-            model_name=model_name,
-            model_path=settings.model_path,
-            model_id=settings.model_id,
-        )
-        if model_name in DEFAULT_HF_MODELS or source_kind in ("local", "env_model_id"):
-            app.state.sentiment_model = ZeroShotNliModel(
-                model_name_or_path=resolved_source,
-                hypotheses=hypotheses_data,
-            )
-            logger.info("NLI model source: %s (kind=%s)", resolved_source, source_kind)
-        else:
-            logger.warning(
-                "Unknown MODEL_NAME='%s' without MODEL_ID or local config.json; falling back to MockSentimentModel.",
-                model_name,
-            )
-            app.state.sentiment_model = MockSentimentModel()
+    app.state.sentiment_model = sentiment_model
 
     # 4b. Khởi tạo Composition Root (SOLID-D Container)
     app.state.container = AppContainer.from_settings(settings)
@@ -223,3 +178,4 @@ app.include_router(auth.router, prefix="/api/v1")
 app.include_router(store.router, prefix="/api/v1")
 app.include_router(tickets.router, prefix="/api/v1")
 app.include_router(stats.router, prefix="/api/v1")
+app.include_router(infer.router, prefix="/api/v1")
