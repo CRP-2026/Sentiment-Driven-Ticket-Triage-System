@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { Inbox, FlaskConical, BarChart3, ShieldCheck, Store, LogOut, UserRound } from "lucide-react";
+import { Inbox, FlaskConical, BarChart3, Store, LogOut, UserRound } from "lucide-react";
 import { useHealth } from "../../api/hooks";
 import { useOptionalAuth } from "../../lib/auth";
 
@@ -38,7 +38,6 @@ export const Navigation: React.FC = () => {
   return (
     <aside className="app-sidebar">
       <div className="app-brand">
-        <div className="app-brand-mark"><ShieldCheck className="w-5 h-5" /></div>
         <div className="min-w-0">
           <div className="text-[15px] font-bold tracking-tight text-slate-900">TriageTech</div>
           <div className="text-[10px] font-semibold tracking-wide text-slate-500">QUẢN TRỊ</div>
