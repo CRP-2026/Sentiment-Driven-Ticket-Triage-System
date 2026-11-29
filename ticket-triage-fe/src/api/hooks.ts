@@ -13,7 +13,8 @@ import {
 } from "./schema";
 import { POLL_HEALTH_MS, POLL_QUEUE_MS, POLL_STATS_MS } from "../lib/constants";
 import { MOCK_TICKETS, MOCK_ASPECTS, MOCK_STATS } from "../mocks/tickets";
-import { isMockMode } from "../lib/mockMode";
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
 
 const TICKETS_LIST_QUERY_PREFIX = ["tickets", "list"] as const;
 
@@ -44,7 +45,7 @@ export function useHealth() {
   return useQuery<HealthResponse>({
     queryKey: queryKeys.health,
     queryFn: async () => {
-      if (isMockMode) {
+      if (USE_MOCK) {
         return {
           status: "ok",
           version: "0.1.0",
@@ -70,7 +71,7 @@ export function useTickets(filters: {
   return useQuery<TicketListResponse>({
     queryKey: queryKeys.tickets.list(filters),
     queryFn: async () => {
-      if (isMockMode) {
+      if (USE_MOCK) {
         let items = [...MOCK_TICKETS];
         if (filters.status) items = items.filter((t) => t.status === filters.status);
         if (filters.aspect) items = items.filter((t) => t.aspects.some((a) => a.aspect === filters.aspect));
@@ -103,7 +104,7 @@ export function useTicketDetail(id: number | null) {
   return useQuery<TicketOut>({
     queryKey: queryKeys.tickets.detail(id ?? 0),
     queryFn: async () => {
-      if (isMockMode) {
+      if (USE_MOCK) {
         const found = MOCK_TICKETS.find((t) => t.id === id);
         if (!found) throw new Error("Ticket not found in mock");
         return found;
@@ -118,7 +119,7 @@ export function useAspects() {
   return useQuery<AspectMetaItem[]>({
     queryKey: queryKeys.aspects,
     queryFn: async () => {
-      if (isMockMode) return MOCK_ASPECTS;
+      if (USE_MOCK) return MOCK_ASPECTS;
       return api.get<AspectMetaItem[]>("/meta/aspects");
     },
     staleTime: 60_000 * 5, // 5 mins
@@ -129,7 +130,7 @@ export function useStatsOverview() {
   return useQuery<StatsOverview>({
     queryKey: queryKeys.stats.overview,
     queryFn: async () => {
-      if (isMockMode) return MOCK_STATS;
+      if (USE_MOCK) return MOCK_STATS;
       return api.get<StatsOverview>("/stats/overview");
     },
     refetchInterval: POLL_STATS_MS,
@@ -140,7 +141,7 @@ export function useAspectsStats() {
   return useQuery<AspectStatItem[]>({
     queryKey: queryKeys.stats.aspects,
     queryFn: async () => {
-      if (isMockMode) return MOCK_ASPECT_STATS;
+      if (USE_MOCK) return MOCK_ASPECT_STATS;
       return api.get<AspectStatItem[]>("/stats/aspects");
     },
     refetchInterval: POLL_STATS_MS,
@@ -151,7 +152,7 @@ export function useTriageTicket() {
   const queryClient = useQueryClient();
   return useMutation<TicketOut, Error, TicketCreateIn>({
     mutationFn: async (payload) => {
-      if (isMockMode) {
+      if (USE_MOCK) {
         const newTicket: TicketOut = {
           id: Date.now(),
           content: payload.content,
@@ -194,7 +195,7 @@ export function useUpdateStatus() {
   const queryClient = useQueryClient();
   return useMutation<TicketOut, Error, { id: number; payload: StatusUpdateIn }, UpdateStatusContext>({
     mutationFn: async ({ id, payload }) => {
-      if (isMockMode) {
+      if (USE_MOCK) {
         const index = MOCK_TICKETS.findIndex((item) => item.id === id);
         if (index === -1) {
           throw new Error(`Không tìm thấy ticket #${id} trong dữ liệu mẫu`);
