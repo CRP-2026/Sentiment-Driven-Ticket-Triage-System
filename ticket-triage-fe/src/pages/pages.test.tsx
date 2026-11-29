@@ -161,31 +161,21 @@ describe("FE pages and layout (renderToStaticMarkup)", () => {
     const html = renderInApp(<AnalyticsPage />, "/analytics");
 
     expect(html).toContain("Tổng số ticket");
-    expect(html).toContain("Ưu tiên Nghiêm trọng");
-    expect(html).toContain("Ưu tiên Trung bình");
-    expect(html).toContain("Ưu tiên Thấp");
+    expect(html).toContain("Ưu tiên nghiêm trọng");
+    expect(html).toContain("Ưu tiên trung bình");
+    expect(html).toContain("Ưu tiên thấp");
     expect(html).not.toContain("Chưa đóng");
     expect(html).not.toContain("Tỷ lệ hoàn tất");
-    expect(html).toContain("Khía cạnh khách hàng quan tâm");
-    expect(html).toContain("2 chủ đề");
+    expect(html).toContain("Khía cạnh trong phản hồi");
+    expect(html).toContain("2 khía cạnh");
     expect(html).toContain("Hoàn tiền &amp; Thanh toán");
-    expect(html).toContain("analytics-donut-summary-percent");
-    expect(html).toContain("analytics-pie-center");
-    expect(html).toContain("83% tiêu cực");
-
-    // CSS token selectors keep the remaining pie categories tied to their labels after zero slices are filtered.
-    expect(html).toContain('<path data-testid="recharts-cell" data-category="Trung tính"');
-    expect(html).toContain('<path data-testid="recharts-cell" data-category="Tích cực"');
-    expect(html).not.toContain('<path data-testid="recharts-cell" data-category="Tiêu cực"');
-
-    // Priority CSS token selectors remain keyed to labels when CRITICAL is absent.
-    expect(html).toContain('<path data-testid="recharts-cell" data-category="Trung bình"');
-    expect(html).toContain('<path data-testid="recharts-cell" data-category="Thấp"');
-    expect(html).not.toContain('<path data-testid="recharts-cell" data-category="Nghiêm trọng"');
-    expect(html).toContain("analytics-aspect-segment-negative");
+    expect(html).toContain("analytics-distribution-share");
+    expect(html).toContain("83%");
+    expect(html).toContain("analytics-aspect-bar");
+    expect(html).toContain('aria-label="Hoàn tiền &amp; Thanh toán: 10 tiêu cực, 0 trung tính, 2 tích cực"');
 
     mockedHooks.useStatsOverview.mockReturnValue(makeQuery<StatsOverview>(MOCK_STATS, { isLoading: true }));
-    expect(renderInApp(<AnalyticsPage />, "/analytics")).toContain("Đang nạp dữ liệu phân tích thống kê...");
+    expect(renderInApp(<AnalyticsPage />, "/analytics")).toContain("Đang tải số liệu phân tích...");
   });
 
   it("AnalyticsPage keeps empty states for zero tickets and zero aspects", () => {
@@ -200,9 +190,9 @@ describe("FE pages and layout (renderToStaticMarkup)", () => {
 
     const html = renderInApp(<AnalyticsPage />, "/analytics");
 
-    expect(html).toContain("analytics-aspect-count\">0 ");
-    expect(html).toContain("analytics-aspect-empty");
-    expect(html).toContain("analytics-frequency-card");
+    expect(html).toContain("0 khía cạnh");
+    expect(html).toContain("Chưa có dữ liệu khía cạnh.");
+    expect(html).toContain("Cảm xúc tổng thể");
     expect(html).not.toContain('data-testid="recharts-piechart"');
   });
 
@@ -219,9 +209,9 @@ describe("FE pages and layout (renderToStaticMarkup)", () => {
 
     const html = renderInApp(<AnalyticsPage />, "/analytics");
 
-    expect(html).toContain("analytics-aspect-count\">1 ");
-    expect(html.match(/data-testid="recharts-piechart"/g)).toHaveLength(2);
-    expect(html.match(/data-testid="recharts-cell"/g)).toHaveLength(2);
+    expect(html).toContain("1 khía cạnh");
+    expect(html).toContain("analytics-aspect-bar");
+    expect(html).not.toContain('data-testid="recharts-piechart"');
   });
 
   it("TesterPage reflects /health model status badges accurately", () => {
