@@ -40,8 +40,8 @@ export const Navigation: React.FC = () => {
       <div className="app-brand">
         <div className="app-brand-mark"><ShieldCheck className="w-5 h-5" /></div>
         <div className="min-w-0">
-          <div className="text-[15px] font-bold tracking-tight text-slate-900">Phân loại ticket</div>
-          <div className="text-[10px] font-medium text-slate-500">DogTwoFaces v3.1</div>
+          <div className="text-[15px] font-bold tracking-tight text-slate-900">TriageTech</div>
+          <div className="text-[10px] font-semibold tracking-wide text-slate-500">QUẢN TRỊ</div>
         </div>
       </div>
       <nav className="app-nav-groups">
